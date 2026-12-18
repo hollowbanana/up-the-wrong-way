@@ -6,16 +6,14 @@ import { SettingsManager } from './settings/SettingsManager';
 import { InputManager } from './input/InputManager';
 import { RendererManager } from './rendering/RendererManager';
 import { PhysicsWorld } from './physics/PhysicsWorld';
-import { WorldManager } from './world/WorldManager';
-import { SurfaceGrabSystem } from './systems/SurfaceGrabSystem';
-import { EnvironmentInteractionSystem } from './systems/EnvironmentInteractionSystem';
-import { FallRecoverySystem } from './systems/FallRecoverySystem';
+import { WorldManager, TEST_AREA_SPAWNS } from './world/WorldManager';
+import { SurfaceCatchSystem } from './systems/SurfaceCatchSystem';
 import { CharacterAnimator } from './player/CharacterAnimator';
 import { PlayerController } from './player/PlayerController';
 import { ThirdPersonCamera } from './camera/ThirdPersonCamera';
 import { AudioManager } from './audio/AudioManager';
 import { UIManager } from './ui/UIManager';
-import type { GameScreen, GraphicsPreset } from './types';
+import type { GameScreen, GraphicsPreset, TestAreaId } from './types';
 
 // Enable BVH-accelerated raycasting globally once at startup
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -30,10 +28,8 @@ export class GameApp {
   private readonly input: InputManager;
   private readonly rendererManager: RendererManager;
   private readonly physics = new PhysicsWorld();
+  private readonly catchSystem: SurfaceCatchSystem;
   private readonly world: WorldManager;
-  private readonly grabSystem: SurfaceGrabSystem;
-  private readonly envSystem: EnvironmentInteractionSystem;
-  private readonly fallSystem: FallRecoverySystem;
   private readonly animator = new CharacterAnimator();
   private readonly player: PlayerController;
   private readonly thirdPersonCam: ThirdPersonCamera;
@@ -43,24 +39,21 @@ export class GameApp {
   private readonly timer = new THREE.Timer();
   private screen: GameScreen = 'title';
   private settingsOpenOnTitle = false;
+  private debugOverlayEnabled = false;
   private rafId = 0;
   private disposed = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.settings = new SettingsManager(this.platform, this.events);
-    this.input = new InputManager(canvas, this.settings, this.platform);
+    this.input = new InputManager(canvas, this.settings, this.platform, this.events);
     this.rendererManager = new RendererManager(canvas);
-    this.world = new WorldManager(this.physics, this.rendererManager, this.events);
-    this.grabSystem = new SurfaceGrabSystem(this.physics, this.events);
-    this.envSystem = new EnvironmentInteractionSystem(this.physics, this.world, this.events);
-    this.fallSystem = new FallRecoverySystem(this.events);
+    this.catchSystem = new SurfaceCatchSystem(this.physics);
+    this.world = new WorldManager(this.physics, this.rendererManager, this.catchSystem, this.events);
     this.player = new PlayerController(
       this.physics,
       this.events,
-      this.grabSystem,
-      this.envSystem,
-      this.fallSystem,
+      this.catchSystem,
       this.animator,
     );
     this.thirdPersonCam = new ThirdPersonCamera(this.rendererManager.camera, this.physics);
@@ -70,6 +63,8 @@ export class GameApp {
       onPlay: () => this.startPlaying(),
       onOpenSettings: () => this.openSettings(),
       onCloseSettings: () => this.closeSettings(),
+      onToggleDebug: () => this.setDebugOverlay(!this.debugOverlayEnabled),
+      onTeleportArea: (area) => this.teleportToArea(area),
     });
 
     this.input.onPauseRequested(() => {
@@ -78,6 +73,10 @@ export class GameApp {
       } else if (this.screen === 'paused' || this.settingsOpenOnTitle) {
         this.closeSettings();
       }
+    });
+
+    this.input.onDebugToggleRequested(() => {
+      this.setDebugOverlay(!this.debugOverlayEnabled);
     });
 
     this.events.on('settings:changed', (s) => {
@@ -94,6 +93,7 @@ export class GameApp {
     await Promise.all([this.world.init(), this.animator.load()]);
 
     this.rendererManager.scene.add(this.animator.root);
+    this.rendererManager.scene.add(this.catchSystem.indicatorRoot);
     this.player.init(this.world.spawnPoint);
 
     // Apply hydrated settings to renderer, camera, and audio
@@ -156,6 +156,21 @@ export class GameApp {
     this.syncWindowHandle();
   }
 
+  private setDebugOverlay(enabled: boolean): void {
+    this.debugOverlayEnabled = enabled;
+    this.ui.setDebugVisible(enabled);
+    this.syncWindowHandle();
+  }
+
+  private teleportToArea(area: TestAreaId): void {
+    const dest = TEST_AREA_SPAWNS[area];
+    if (!dest) return;
+    this.player.teleportTo(dest.pos[0], dest.pos[1], dest.pos[2], dest.yaw);
+    this.thirdPersonCam.snapToTarget(this.player.position);
+    this.world.updateRegionByAltitude(Math.max(0, dest.pos[1]));
+    this.syncWindowHandle();
+  }
+
   private readonly onResize = (): void => {
     this.rendererManager.resize();
   };
@@ -175,15 +190,20 @@ export class GameApp {
       this.thirdPersonCam.update(
         dt,
         this.player.position,
-        this.player.velocity.y,
-        inputSnap.lookDeltaX,
-        inputSnap.lookDeltaY,
+        this.player.velocity,
+        this.player.state,
+        inputSnap.mouseLookX,
+        inputSnap.mouseLookY,
+        inputSnap.orbitYawInput,
+        inputSnap.orbitPitchInput,
         inputSnap.zoomDelta,
         (newDist) => this.settings.updateCamera({ distance: newDist }),
       );
       this.world.updateRegionByAltitude(Math.max(0, this.player.position.y));
       const snap = this.player.getSnapshot();
       this.events.emit('player:telemetry', snap);
+    } else if (this.screen === 'paused') {
+      this.input.pollPausedGamepad();
     } else if (this.screen === 'title') {
       this.player.updateIdleAnimation(dt);
       this.thirdPersonCam.updateTitleShowcase(dt, this.player.position);
@@ -204,10 +224,13 @@ export class GameApp {
       this.thirdPersonCam.update(
         this.physics.fixedTimeStep,
         this.player.position,
-        this.player.velocity.y,
-        0,
-        0,
-        0,
+        this.player.velocity,
+        this.player.state,
+        inputSnap.mouseLookX,
+        inputSnap.mouseLookY,
+        inputSnap.orbitYawInput,
+        inputSnap.orbitPitchInput,
+        inputSnap.zoomDelta,
       );
     }
     this.world.updateRegionByAltitude(Math.max(0, this.player.position.y));
@@ -226,6 +249,7 @@ export class GameApp {
         region: this.world.activeRegion.id,
         regionName: this.world.activeRegion.name,
         graphicsPreset: this.settings.current.graphics.preset,
+        debugOverlay: this.debugOverlayEnabled,
         player: this.player.getSnapshot(),
       },
       sim(seconds: number) {
@@ -250,6 +274,12 @@ export class GameApp {
         self.world.updateRegionByAltitude(Math.max(0, y));
         self.syncWindowHandle();
       },
+      teleportToArea(area: TestAreaId) {
+        self.teleportToArea(area);
+      },
+      setDebugOverlay(enabled: boolean) {
+        self.setDebugOverlay(enabled);
+      },
     };
   }
 
@@ -261,6 +291,7 @@ export class GameApp {
     window.game.state.region = this.world.activeRegion.id;
     window.game.state.regionName = this.world.activeRegion.name;
     window.game.state.graphicsPreset = this.settings.current.graphics.preset;
+    window.game.state.debugOverlay = this.debugOverlayEnabled;
     window.game.state.player = snap;
   }
 

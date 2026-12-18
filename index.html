@@ -16,18 +16,40 @@
   </script>
   <script src="https://www.gstatic.com/pillowfort/touch-gamepad/v1.js" crossorigin="anonymous"></script>
   <style>
+    @font-face {
+      font-family: "Chakra Petch";
+      src: url("assets/fonts/ChakraPetch-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Space Mono";
+      src: url("assets/fonts/SpaceMono-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Space Mono";
+      src: url("assets/fonts/SpaceMono-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
       --bg-plate: rgba(14, 17, 21, 0.78);
       --bg-plate-strong: rgba(11, 14, 18, 0.92);
-      --border-steel: rgba(212, 165, 68, 0.42);
+      --border-steel: rgba(212, 165, 68, 0.44);
       --border-dim: rgba(255, 255, 255, 0.14);
       --accent-hazard: #e5a93c;
+      --accent-precision: #5fb6d9;
       --accent-rust: #c95d32;
-      --accent-ok: #78c47f;
       --text-main: #eef0f2;
       --text-muted: #a6aeb8;
-      --font-display: "Arial Black", "Impact", "Segoe UI", system-ui, sans-serif;
-      --font-mono: "Consolas", "SFMono-Regular", "Liberation Mono", ui-monospace, monospace;
+      --font-display: "Chakra Petch", "Arial Black", sans-serif;
+      --font-mono: "Space Mono", "Consolas", monospace;
     }
 
     * {
@@ -60,16 +82,6 @@
       height: 100%;
       touch-action: none;
       outline: none;
-    }
-
-    #ui-root {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     }
 
     .hud-layer {
@@ -117,14 +129,14 @@
     }
 
     .telemetry-label {
-      font-size: 11px;
-      letter-spacing: 0.1em;
+      font-size: 10px;
+      letter-spacing: 0.12em;
       color: var(--text-muted);
       text-transform: uppercase;
     }
 
     .telemetry-value {
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 700;
       color: var(--text-main);
       text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
@@ -132,8 +144,15 @@
 
     .telemetry-value.region {
       color: var(--accent-hazard);
-      font-size: 15px;
+      font-size: 14px;
       letter-spacing: 0.06em;
+    }
+
+    .telemetry-value.state {
+      color: #cfe4f5;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      min-width: 96px;
     }
 
     .hud-actions {
@@ -148,10 +167,10 @@
       background: var(--bg-plate-strong);
       color: var(--text-main);
       border: 1px solid var(--border-steel);
-      padding: 10px 16px;
+      padding: 10px 15px;
       min-height: 44px;
       font-family: var(--font-mono);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -160,8 +179,9 @@
     }
 
     .btn-industrial:hover,
-    .btn-industrial:focus-visible {
-      background: rgba(229, 169, 60, 0.22);
+    .btn-industrial:focus-visible,
+    .btn-industrial.active {
+      background: rgba(229, 169, 60, 0.24);
       border-color: var(--accent-hazard);
       outline: none;
     }
@@ -174,7 +194,7 @@
       background: var(--accent-hazard);
       color: #111418;
       border-color: #f3c462;
-      font-size: 16px;
+      font-size: 15px;
       padding: 12px 28px;
     }
 
@@ -187,6 +207,69 @@
     .btn-primary[data-gate="loading"] {
       opacity: 0.65;
       cursor: wait;
+    }
+
+    /* Optional Debug Telemetry Overlay (F3 or DEBUG button) */
+    .debug-panel {
+      display: none;
+      position: absolute;
+      top: 76px;
+      right: 16px;
+      width: 280px;
+      background: rgba(10, 13, 18, 0.88);
+      border: 1px solid var(--border-dim);
+      border-top: 3px solid var(--accent-precision);
+      padding: 10px 12px;
+      pointer-events: auto;
+      font-size: 11px;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .debug-panel.visible {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .debug-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 3px;
+    }
+
+    .debug-key {
+      color: var(--text-muted);
+    }
+
+    .debug-val {
+      color: #eef3f8;
+      text-align: right;
+    }
+
+    .debug-areas {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 4px;
+    }
+
+    .area-jump-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-dim);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 4px;
+      cursor: pointer;
+    }
+
+    .area-jump-btn:hover {
+      border-color: var(--accent-hazard);
+      color: var(--accent-hazard);
     }
 
     .hud-bottom {
@@ -202,7 +285,7 @@
       border: 1px solid #f0896a;
       color: #fff;
       padding: 6px 14px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -213,53 +296,39 @@
       display: block;
     }
 
-    .grip-bar-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--bg-plate);
-      border: 1px solid var(--border-dim);
-      padding: 7px 14px;
-    }
-
-    .hand-badge {
+    .catch-prompt {
+      display: none;
+      background: var(--bg-plate-strong);
+      border: 1px solid var(--accent-hazard);
+      color: var(--accent-hazard);
+      padding: 7px 16px;
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.08em;
-      padding: 3px 8px;
-      border: 1px solid var(--border-dim);
-      color: var(--text-muted);
-      background: rgba(255, 255, 255, 0.04);
-      min-width: 64px;
-      text-align: center;
+      text-transform: uppercase;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
     }
 
-    .hand-badge.active {
-      border-color: var(--accent-hazard);
-      color: #111418;
-      background: var(--accent-hazard);
+    .catch-prompt.visible {
+      display: block;
     }
 
-    .stamina-track {
-      width: 140px;
-      height: 10px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      overflow: hidden;
+    .catch-prompt.precision {
+      border-color: var(--accent-precision);
+      color: var(--accent-precision);
     }
 
-    .stamina-fill {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, var(--accent-rust), var(--accent-hazard));
-      transition: width 0.06s linear;
+    .catch-prompt.active {
+      background: rgba(229, 169, 60, 0.92);
+      border-color: #f6cf77;
+      color: #101419;
     }
 
     .control-hint {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--text-muted);
-      background: rgba(11, 14, 18, 0.66);
-      padding: 4px 10px;
+      background: rgba(11, 14, 18, 0.68);
+      padding: 5px 12px;
       border: 1px solid rgba(255, 255, 255, 0.1);
       text-align: center;
     }
@@ -273,7 +342,7 @@
       justify-content: flex-end;
       align-items: flex-start;
       padding: clamp(20px, 5vw, 56px);
-      background: linear-gradient(90deg, rgba(10, 13, 18, 0.84) 0%, rgba(10, 13, 18, 0.42) 48%, rgba(10, 13, 18, 0.05) 100%);
+      background: linear-gradient(90deg, rgba(10, 13, 18, 0.84) 0%, rgba(10, 13, 18, 0.44) 48%, rgba(10, 13, 18, 0.05) 100%);
       pointer-events: auto;
     }
 
@@ -283,7 +352,7 @@
 
     .title-tag {
       font-size: 12px;
-      letter-spacing: 0.2em;
+      letter-spacing: 0.18em;
       color: var(--accent-hazard);
       text-transform: uppercase;
       margin-bottom: 8px;
@@ -293,8 +362,8 @@
 
     .title-heading {
       font-family: var(--font-display);
-      font-size: clamp(32px, 5.5vw, 60px);
-      line-height: 0.98;
+      font-size: clamp(34px, 5.5vw, 62px);
+      line-height: 0.96;
       letter-spacing: 0.04em;
       margin: 0 0 10px 0;
       color: #f6f7f9;
@@ -302,10 +371,10 @@
     }
 
     .title-sub {
-      font-size: 14px;
+      font-size: 13px;
       color: #c8d0da;
-      max-width: 440px;
-      line-height: 1.45;
+      max-width: 460px;
+      line-height: 1.5;
       margin: 0 0 22px 0;
     }
 
@@ -356,7 +425,7 @@
 
     .settings-title {
       font-family: var(--font-display);
-      font-size: 20px;
+      font-size: 22px;
       letter-spacing: 0.08em;
       margin: 0;
       color: var(--accent-hazard);
@@ -376,7 +445,7 @@
       color: var(--text-muted);
       padding: 11px 12px;
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -394,13 +463,13 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .tab-pane {
       display: none;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .tab-pane.active {
@@ -420,7 +489,7 @@
       border: 1px solid var(--border-dim);
       color: var(--text-main);
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
       cursor: pointer;
@@ -443,7 +512,7 @@
     }
 
     .setting-label {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--text-main);
     }
 
@@ -454,7 +523,8 @@
     }
 
     .setting-control select,
-    .setting-control input[type="range"] {
+    .setting-control input[type="range"],
+    .setting-control input[type="checkbox"] {
       accent-color: var(--accent-hazard);
       font-family: var(--font-mono);
     }
@@ -464,7 +534,7 @@
       color: var(--text-main);
       border: 1px solid var(--border-steel);
       padding: 6px 10px;
-      font-size: 13px;
+      font-size: 12px;
     }
 
     .setting-value {
@@ -510,7 +580,7 @@
         gap: 10px;
       }
       .telemetry-value {
-        font-size: 15px;
+        font-size: 14px;
       }
       .control-hint {
         display: none;
@@ -520,8 +590,11 @@
         padding: 18px 24px 18px 66px;
       }
       .title-sub {
-        font-size: 13px;
+        font-size: 12px;
         margin-bottom: 14px;
+      }
+      #btn-hud-debug {
+        display: none;
       }
     }
   </style>
@@ -532,11 +605,11 @@
 
     <!-- Title Overlay -->
     <div id="title-overlay" class="title-overlay">
-      <div class="title-tag">THE STACK // PHASE 0 FOUNDATION</div>
+      <div class="title-tag">THE STACK // PHASE 1 MOVEMENT PROTOTYPE</div>
       <h1 class="title-heading">UP THE WRONG WAY</h1>
       <p class="title-sub">
-        Single-player 3D physics climbing foundation. Test movement, third-person camera,
-        independent hand gripping, bracing, and fall recovery at Sector 01: THE BOTTOM.
+        Control Jian Loca's weight and shape his momentum. Run, jump, catch surfaces,
+        build natural swing momentum, and release with precision across Areas A–E.
       </p>
       <div class="title-buttons">
         <button id="btn-play" class="btn-industrial btn-primary" data-gate="loading" disabled>LOADING...</button>
@@ -544,7 +617,7 @@
       </div>
     </div>
 
-    <!-- Minimal Gameplay HUD -->
+    <!-- Clean Phase 1 Gameplay HUD -->
     <div id="hud-layer" class="hud-layer">
       <div class="hud-top">
         <div class="hud-plate">
@@ -558,27 +631,43 @@
               <span id="hud-region" class="telemetry-value region">THE BOTTOM</span>
             </div>
             <div class="telemetry-item">
+              <span class="telemetry-label">STATE</span>
+              <span id="hud-state" class="telemetry-value state">IDLE</span>
+            </div>
+            <div class="telemetry-item">
               <span class="telemetry-label">FALLS</span>
               <span id="hud-falls" class="telemetry-value">0</span>
             </div>
           </div>
         </div>
         <div class="hud-actions">
+          <button id="btn-hud-debug" class="btn-industrial" title="Toggle Physics Debug (F3)">DEBUG</button>
           <button id="btn-hud-settings" class="btn-industrial">SETTINGS</button>
+        </div>
+      </div>
+
+      <!-- Optional Physics & Movement Debug Panel -->
+      <div id="debug-panel" class="debug-panel">
+        <div class="debug-row"><span class="debug-key">STATE</span><span id="dbg-state" class="debug-val">IDLE</span></div>
+        <div class="debug-row"><span class="debug-key">VELOCITY</span><span id="dbg-vel" class="debug-val">0.00 m/s</span></div>
+        <div class="debug-row"><span class="debug-key">SWING</span><span id="dbg-swing" class="debug-val">0.0°</span></div>
+        <div class="debug-row"><span class="debug-key">SURFACE</span><span id="dbg-surface" class="debug-val">concrete</span></div>
+        <div class="debug-row"><span class="debug-key">CATCH</span><span id="dbg-catch" class="debug-val">NONE</span></div>
+        <div class="debug-areas">
+          <button class="area-jump-btn" data-area="A">AREA A</button>
+          <button class="area-jump-btn" data-area="B">AREA B</button>
+          <button class="area-jump-btn" data-area="C">AREA C</button>
+          <button class="area-jump-btn" data-area="D">AREA D</button>
+          <button class="area-jump-btn" data-area="E">AREA E</button>
+          <button class="area-jump-btn" data-area="SUMMIT">SUMMIT</button>
         </div>
       </div>
 
       <div class="hud-bottom">
         <div id="hud-status-banner" class="status-banner"></div>
-        <div class="grip-bar-wrap">
-          <span id="badge-grip-l" class="hand-badge">L-GRIP</span>
-          <div class="stamina-track" title="Brace &amp; Grip Stamina">
-            <div id="hud-stamina-fill" class="stamina-fill"></div>
-          </div>
-          <span id="badge-grip-r" class="hand-badge">R-GRIP</span>
-        </div>
+        <div id="hud-catch-prompt" class="catch-prompt"></div>
         <div id="hud-control-hint" class="control-hint">
-          WASD Move · Mouse Look · Space Jump · Shift Sprint · LMB/RMB Grip · E Grab · Q Brace · R Recover · Esc Settings
+          WASD Move / Weight · Space Jump · Hold E Catch / Swing · Shift Sprint · Arrows / Mouse Camera · Esc Pause
         </div>
       </div>
     </div>
@@ -658,8 +747,8 @@
             <div class="setting-row">
               <span class="setting-label">Draw Distance</span>
               <div class="setting-control">
-                <input id="opt-draw-distance" type="range" min="45" max="240" step="5" value="180">
-                <span id="val-draw-distance" class="setting-value">180m</span>
+                <input id="opt-draw-distance" type="range" min="45" max="240" step="5" value="150">
+                <span id="val-draw-distance" class="setting-value">150m</span>
               </div>
             </div>
           </div>
@@ -676,8 +765,27 @@
             <div class="setting-row">
               <span class="setting-label">Camera Distance</span>
               <div class="setting-control">
-                <input id="opt-cam-dist" type="range" min="2.5" max="7.5" step="0.25" value="4.6">
-                <span id="val-cam-dist" class="setting-value">4.6m</span>
+                <input id="opt-cam-dist" type="range" min="2.8" max="8.0" step="0.2" value="4.8">
+                <span id="val-cam-dist" class="setting-value">4.8m</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Camera Smoothing</span>
+              <div class="setting-control">
+                <input id="opt-cam-smooth" type="range" min="0.2" max="1.0" step="0.05" value="0.65">
+                <span id="val-cam-smooth" class="setting-value">65%</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Invert Camera X</span>
+              <div class="setting-control">
+                <input id="opt-cam-invert-x" type="checkbox">
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Invert Camera Y</span>
+              <div class="setting-control">
+                <input id="opt-cam-invert-y" type="checkbox">
               </div>
             </div>
             <div class="setting-row">
@@ -690,15 +798,15 @@
             <div class="setting-row">
               <span class="setting-label">Music Volume</span>
               <div class="setting-control">
-                <input id="opt-vol-music" type="range" min="0" max="1" step="0.05" value="0.45">
-                <span id="val-vol-music" class="setting-value">45%</span>
+                <input id="opt-vol-music" type="range" min="0" max="1" step="0.05" value="0.42">
+                <span id="val-vol-music" class="setting-value">42%</span>
               </div>
             </div>
             <div class="setting-row">
               <span class="setting-label">SFX Volume</span>
               <div class="setting-control">
-                <input id="opt-vol-sfx" type="range" min="0" max="1" step="0.05" value="0.80">
-                <span id="val-vol-sfx" class="setting-value">80%</span>
+                <input id="opt-vol-sfx" type="range" min="0" max="1" step="0.05" value="0.82">
+                <span id="val-vol-sfx" class="setting-value">82%</span>
               </div>
             </div>
           </div>

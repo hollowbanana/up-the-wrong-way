@@ -5,6 +5,7 @@ import type { SurfaceType } from '../types';
 export interface ColliderMetadata {
   surface: SurfaceType;
   climbable: boolean;
+  narrow?: boolean;
   label?: string;
 }
 
@@ -12,6 +13,7 @@ export interface PhysicsRaycastHit {
   point: THREE.Vector3;
   normal: THREE.Vector3;
   distance: number;
+  colliderHandle: number;
   metadata: ColliderMetadata;
 }
 
@@ -52,45 +54,28 @@ export class PhysicsWorld {
     return col;
   }
 
-  createKinematicBox(
-    center: { x: number; y: number; z: number },
-    halfExtents: { x: number; y: number; z: number },
-    metadata: ColliderMetadata,
-  ): { body: RAPIER.RigidBody; collider: RAPIER.Collider } {
-    const rbDesc = RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
-      center.x,
-      center.y,
-      center.z,
-    );
-    const body = this.world.createRigidBody(rbDesc);
-    const colDesc = RAPIER.ColliderDesc.cuboid(halfExtents.x, halfExtents.y, halfExtents.z);
-    const collider = this.world.createCollider(colDesc, body);
-    this.colliderMeta.set(collider.handle, metadata);
-    return { body, collider };
-  }
-
   createPlayerControllerBody(spawn: { x: number; y: number; z: number }): {
     body: RAPIER.RigidBody;
     collider: RAPIER.Collider;
     controller: RAPIER.KinematicCharacterController;
   } {
-    // Capsule total height = 2 * 0.56 + 2 * 0.32 = 1.76m; center at y + 0.88m
+    // Capsule total height = 2 * 0.56 + 2 * 0.30 = 1.72m; center at y + 0.86m
     const rbDesc = RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
       spawn.x,
-      spawn.y + 0.88,
+      spawn.y + 0.86,
       spawn.z,
     );
     const body = this.world.createRigidBody(rbDesc);
-    const colDesc = RAPIER.ColliderDesc.capsule(0.56, 0.32);
+    const colDesc = RAPIER.ColliderDesc.capsule(0.56, 0.30);
     const collider = this.world.createCollider(colDesc, body);
     this.registerPlayerCollider(collider);
 
-    const controller = this.world.createCharacterController(0.04);
+    const controller = this.world.createCharacterController(0.035);
     controller.setUp({ x: 0, y: 1, z: 0 });
-    controller.setMaxSlopeClimbAngle((48 * Math.PI) / 180);
-    controller.setMinSlopeSlideAngle((52 * Math.PI) / 180);
-    controller.enableAutostep(0.32, 0.24, true);
-    controller.enableSnapToGround(0.28);
+    controller.setMaxSlopeClimbAngle((46 * Math.PI) / 180);
+    controller.setMinSlopeSlideAngle((50 * Math.PI) / 180);
+    controller.enableAutostep(0.30, 0.22, true);
+    controller.enableSnapToGround(0.24);
     controller.setApplyImpulsesToDynamicBodies(true);
 
     return { body, collider, controller };
@@ -101,12 +86,25 @@ export class PhysicsWorld {
     direction: THREE.Vector3,
     maxDistance: number,
     ignorePlayer = true,
+    excludeColliderHandle?: number,
   ): PhysicsRaycastHit | null {
-    const dir = direction.clone().normalize();
+    const len = direction.length();
+    if (len < 1e-6) return null;
+    const inv = 1 / len;
     const ray = new RAPIER.Ray(
       { x: origin.x, y: origin.y, z: origin.z },
-      { x: dir.x, y: dir.y, z: dir.z },
+      { x: direction.x * inv, y: direction.y * inv, z: direction.z * inv },
     );
+
+    const filterPredicate = (col: RAPIER.Collider): boolean => {
+      if (ignorePlayer && this.playerColliderHandle !== null && col.handle === this.playerColliderHandle) {
+        return false;
+      }
+      if (excludeColliderHandle !== undefined && col.handle === excludeColliderHandle) {
+        return false;
+      }
+      return true;
+    };
 
     const hit = this.world.castRayAndGetNormal(
       ray,
@@ -114,9 +112,9 @@ export class PhysicsWorld {
       true,
       undefined,
       undefined,
-      ignorePlayer && this.playerColliderHandle !== null
-        ? this.world.getCollider(this.playerColliderHandle) ?? undefined
-        : undefined,
+      undefined,
+      undefined,
+      filterPredicate,
     );
 
     if (!hit) return null;
@@ -131,6 +129,7 @@ export class PhysicsWorld {
       point: new THREE.Vector3(pt.x, pt.y, pt.z),
       normal: new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z),
       distance: hit.timeOfImpact,
+      colliderHandle: hit.collider.handle,
       metadata: meta,
     };
   }

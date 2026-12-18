@@ -8,7 +8,8 @@ import type {
   PersistedSettings,
 } from '../types';
 
-const STORAGE_KEY = 'up_the_wrong_way_settings_v1';
+const STORAGE_KEY = 'up_the_wrong_way_settings_v2';
+const CURRENT_SCHEMA_VERSION = 2;
 
 export const GRAPHICS_PRESETS: Record<GraphicsPreset, GraphicsSettings> = {
   ultra: {
@@ -27,7 +28,7 @@ export const GRAPHICS_PRESETS: Record<GraphicsPreset, GraphicsSettings> = {
     postProcessing: true,
     textureQuality: 'medium',
     environmentalEffects: 'medium',
-    drawDistance: 145,
+    drawDistance: 150,
   },
   low: {
     preset: 'low',
@@ -36,7 +37,7 @@ export const GRAPHICS_PRESETS: Record<GraphicsPreset, GraphicsSettings> = {
     postProcessing: false,
     textureQuality: 'low',
     environmentalEffects: 'off',
-    drawDistance: 100,
+    drawDistance: 105,
   },
   potato: {
     preset: 'potato',
@@ -45,7 +46,7 @@ export const GRAPHICS_PRESETS: Record<GraphicsPreset, GraphicsSettings> = {
     postProcessing: false,
     textureQuality: 'potato',
     environmentalEffects: 'off',
-    drawDistance: 65,
+    drawDistance: 70,
   },
 };
 
@@ -55,34 +56,37 @@ export const DEFAULT_BINDINGS: KeyBindingMap = {
   moveLeft: 'KeyA',
   moveRight: 'KeyD',
   jump: 'Space',
+  catch: 'KeyE',
   sprint: 'ShiftLeft',
-  interact: 'KeyE',
-  brace: 'KeyQ',
-  gripLeft: 'Mouse0',
-  gripRight: 'Mouse2',
-  recover: 'KeyR',
+  camLeft: 'ArrowLeft',
+  camRight: 'ArrowRight',
+  camUp: 'ArrowUp',
+  camDown: 'ArrowDown',
   pause: 'Escape',
 };
 
 export function createDefaultSettings(): PersistedSettings {
   return {
-    schemaVersion: 1,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     graphics: { ...GRAPHICS_PRESETS.medium },
     camera: {
       sensitivity: 1.0,
-      distance: 4.6,
+      invertX: false,
+      invertY: false,
+      distance: 4.8,
+      smoothing: 0.65,
     },
     audio: {
       masterVolume: 0.75,
-      musicVolume: 0.45,
-      sfxVolume: 0.8,
+      musicVolume: 0.42,
+      sfxVolume: 0.82,
     },
     bindings: { ...DEFAULT_BINDINGS },
   };
 }
 
-function clamp(n: number, min: number, max: number, fallback: number): number {
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+function clamp(n: unknown, min: number, max: number, fallback: number): number {
+  return typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
 export class SettingsManager {
@@ -102,8 +106,9 @@ export class SettingsManager {
   async hydrate(): Promise<PersistedSettings> {
     const defaults = createDefaultSettings();
     const raw = await this.platform.loadJson<Partial<PersistedSettings>>(STORAGE_KEY, defaults);
-    if (!raw || typeof raw !== 'object') {
+    if (!raw || typeof raw !== 'object' || raw.schemaVersion !== CURRENT_SCHEMA_VERSION) {
       this.settings = defaults;
+      this.events.emit('settings:changed', this.settings);
       return this.settings;
     }
 
@@ -117,8 +122,18 @@ export class SettingsManager {
     const a = raw.audio ?? defaults.audio;
     const b = raw.bindings ?? defaults.bindings;
 
+    const sanitizedBindings: KeyBindingMap = { ...DEFAULT_BINDINGS };
+    if (typeof b === 'object' && b !== null) {
+      for (const key of Object.keys(DEFAULT_BINDINGS) as InputAction[]) {
+        const val = (b as Record<string, unknown>)[key];
+        if (typeof val === 'string' && val.length > 0) {
+          sanitizedBindings[key] = val;
+        }
+      }
+    }
+
     this.settings = {
-      schemaVersion: 1,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       graphics: {
         preset,
         shadows:
@@ -150,17 +165,17 @@ export class SettingsManager {
       },
       camera: {
         sensitivity: clamp(c.sensitivity, 0.2, 2.5, defaults.camera.sensitivity),
-        distance: clamp(c.distance, 2.5, 7.5, defaults.camera.distance),
+        invertX: typeof c.invertX === 'boolean' ? c.invertX : defaults.camera.invertX,
+        invertY: typeof c.invertY === 'boolean' ? c.invertY : defaults.camera.invertY,
+        distance: clamp(c.distance, 2.8, 8.0, defaults.camera.distance),
+        smoothing: clamp(c.smoothing, 0.2, 1.0, defaults.camera.smoothing),
       },
       audio: {
         masterVolume: clamp(a.masterVolume, 0, 1, defaults.audio.masterVolume),
         musicVolume: clamp(a.musicVolume, 0, 1, defaults.audio.musicVolume),
         sfxVolume: clamp(a.sfxVolume, 0, 1, defaults.audio.sfxVolume),
       },
-      bindings: {
-        ...DEFAULT_BINDINGS,
-        ...(typeof b === 'object' ? b : {}),
-      },
+      bindings: sanitizedBindings,
     };
 
     this.events.emit('settings:changed', this.settings);
@@ -196,12 +211,10 @@ export class SettingsManager {
           2.5,
           1.0,
         ),
-        distance: clamp(
-          partial.distance ?? this.settings.camera.distance,
-          2.5,
-          7.5,
-          4.6,
-        ),
+        invertX: partial.invertX ?? this.settings.camera.invertX,
+        invertY: partial.invertY ?? this.settings.camera.invertY,
+        distance: clamp(partial.distance ?? this.settings.camera.distance, 2.8, 8.0, 4.8),
+        smoothing: clamp(partial.smoothing ?? this.settings.camera.smoothing, 0.2, 1.0, 0.65),
       },
     };
     this.commit();
@@ -212,8 +225,8 @@ export class SettingsManager {
       ...this.settings,
       audio: {
         masterVolume: clamp(partial.masterVolume ?? this.settings.audio.masterVolume, 0, 1, 0.75),
-        musicVolume: clamp(partial.musicVolume ?? this.settings.audio.musicVolume, 0, 1, 0.45),
-        sfxVolume: clamp(partial.sfxVolume ?? this.settings.audio.sfxVolume, 0, 1, 0.8),
+        musicVolume: clamp(partial.musicVolume ?? this.settings.audio.musicVolume, 0, 1, 0.42),
+        sfxVolume: clamp(partial.sfxVolume ?? this.settings.audio.sfxVolume, 0, 1, 0.82),
       },
     };
     this.commit();

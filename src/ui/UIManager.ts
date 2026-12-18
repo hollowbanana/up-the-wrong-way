@@ -8,9 +8,11 @@ import type {
   GameScreen,
   GraphicsPreset,
   InputAction,
+  InputDeviceType,
   PersistedSettings,
   PlayerSnapshot,
   ShadowQuality,
+  TestAreaId,
   TextureQuality,
 } from '../types';
 
@@ -18,6 +20,8 @@ export interface UIActions {
   onPlay: () => void;
   onOpenSettings: () => void;
   onCloseSettings: () => void;
+  onToggleDebug: () => void;
+  onTeleportArea: (area: TestAreaId) => void;
 }
 
 const REBINDABLE_ACTIONS: InputAction[] = [
@@ -26,12 +30,12 @@ const REBINDABLE_ACTIONS: InputAction[] = [
   'moveLeft',
   'moveRight',
   'jump',
+  'catch',
   'sprint',
-  'interact',
-  'brace',
-  'gripLeft',
-  'gripRight',
-  'recover',
+  'camLeft',
+  'camRight',
+  'camUp',
+  'camDown',
 ];
 
 export class UIManager {
@@ -47,13 +51,21 @@ export class UIManager {
   private readonly hudLayer: HTMLElement;
   private readonly hudAltitude: HTMLElement;
   private readonly hudRegion: HTMLElement;
+  private readonly hudState: HTMLElement;
   private readonly hudFalls: HTMLElement;
   private readonly hudStatusBanner: HTMLElement;
-  private readonly badgeGripL: HTMLElement;
-  private readonly badgeGripR: HTMLElement;
-  private readonly hudStaminaFill: HTMLElement;
+  private readonly hudCatchPrompt: HTMLElement;
   private readonly hudControlHint: HTMLElement;
+  private readonly btnHudDebug: HTMLButtonElement;
   private readonly btnHudSettings: HTMLButtonElement;
+
+  private readonly debugPanel: HTMLElement;
+  private readonly dbgState: HTMLElement;
+  private readonly dbgVel: HTMLElement;
+  private readonly dbgSwing: HTMLElement;
+  private readonly dbgSurface: HTMLElement;
+  private readonly dbgCatch: HTMLElement;
+  private readonly areaButtons: NodeListOf<HTMLButtonElement>;
 
   private readonly settingsModal: HTMLElement;
   private readonly btnSettingsClose: HTMLButtonElement;
@@ -72,6 +84,11 @@ export class UIManager {
   private readonly valCamSens: HTMLElement;
   private readonly optCamDist: HTMLInputElement;
   private readonly valCamDist: HTMLElement;
+  private readonly optCamSmooth: HTMLInputElement;
+  private readonly valCamSmooth: HTMLElement;
+  private readonly optCamInvertX: HTMLInputElement;
+  private readonly optCamInvertY: HTMLInputElement;
+
   private readonly optVolMaster: HTMLInputElement;
   private readonly valVolMaster: HTMLElement;
   private readonly optVolMusic: HTMLInputElement;
@@ -85,6 +102,8 @@ export class UIManager {
   private readonly tabPanes: NodeListOf<HTMLElement>;
 
   private listeningButton: HTMLButtonElement | null = null;
+  private activeDevice: InputDeviceType = 'keyboard';
+  private debugVisible = false;
 
   constructor(
     events: GameEventBus,
@@ -98,6 +117,7 @@ export class UIManager {
     this.input = input;
     this.platform = platform;
     this.actions = actions;
+    this.activeDevice = this.platform.isTouchDevice() ? 'touch' : 'keyboard';
 
     this.titleOverlay = document.getElementById('title-overlay')!;
     this.btnPlay = document.getElementById('btn-play') as HTMLButtonElement;
@@ -105,13 +125,21 @@ export class UIManager {
     this.hudLayer = document.getElementById('hud-layer')!;
     this.hudAltitude = document.getElementById('hud-altitude')!;
     this.hudRegion = document.getElementById('hud-region')!;
+    this.hudState = document.getElementById('hud-state')!;
     this.hudFalls = document.getElementById('hud-falls')!;
     this.hudStatusBanner = document.getElementById('hud-status-banner')!;
-    this.badgeGripL = document.getElementById('badge-grip-l')!;
-    this.badgeGripR = document.getElementById('badge-grip-r')!;
-    this.hudStaminaFill = document.getElementById('hud-stamina-fill')!;
+    this.hudCatchPrompt = document.getElementById('hud-catch-prompt')!;
     this.hudControlHint = document.getElementById('hud-control-hint')!;
+    this.btnHudDebug = document.getElementById('btn-hud-debug') as HTMLButtonElement;
     this.btnHudSettings = document.getElementById('btn-hud-settings') as HTMLButtonElement;
+
+    this.debugPanel = document.getElementById('debug-panel')!;
+    this.dbgState = document.getElementById('dbg-state')!;
+    this.dbgVel = document.getElementById('dbg-vel')!;
+    this.dbgSwing = document.getElementById('dbg-swing')!;
+    this.dbgSurface = document.getElementById('dbg-surface')!;
+    this.dbgCatch = document.getElementById('dbg-catch')!;
+    this.areaButtons = document.querySelectorAll<HTMLButtonElement>('.area-jump-btn');
 
     this.settingsModal = document.getElementById('settings-modal')!;
     this.btnSettingsClose = document.getElementById('btn-settings-close') as HTMLButtonElement;
@@ -130,6 +158,11 @@ export class UIManager {
     this.valCamSens = document.getElementById('val-cam-sens')!;
     this.optCamDist = document.getElementById('opt-cam-dist') as HTMLInputElement;
     this.valCamDist = document.getElementById('val-cam-dist')!;
+    this.optCamSmooth = document.getElementById('opt-cam-smooth') as HTMLInputElement;
+    this.valCamSmooth = document.getElementById('val-cam-smooth')!;
+    this.optCamInvertX = document.getElementById('opt-cam-invert-x') as HTMLInputElement;
+    this.optCamInvertY = document.getElementById('opt-cam-invert-y') as HTMLInputElement;
+
     this.optVolMaster = document.getElementById('opt-vol-master') as HTMLInputElement;
     this.valVolMaster = document.getElementById('val-vol-master')!;
     this.optVolMusic = document.getElementById('opt-vol-music') as HTMLInputElement;
@@ -142,13 +175,10 @@ export class UIManager {
     this.tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
     this.tabPanes = document.querySelectorAll<HTMLElement>('.tab-pane');
 
-    if (this.platform.isTouchDevice()) {
-      this.hudControlHint.textContent = 'Stick Move · Drag Look · Jump · Grip · Brace · Recover';
-    }
-
     this.bindDOM();
     this.bindEvents();
     this.syncSettingsUI(this.settings.current);
+    this.updateControlHint();
   }
 
   setReady(): void {
@@ -182,6 +212,30 @@ export class UIManager {
     }
   }
 
+  setDebugVisible(visible: boolean): void {
+    this.debugVisible = visible;
+    this.debugPanel.classList.toggle('visible', visible);
+    this.btnHudDebug.classList.toggle('active', visible);
+  }
+
+  private updateControlHint(): void {
+    const b = this.settings.current.bindings;
+    if (this.activeDevice === 'gamepad') {
+      this.hudControlHint.textContent =
+        'L-Stick Move / Weight · A Jump · Hold RT Catch / Swing · L3 Sprint · R-Stick Camera · Menu Pause';
+    } else if (this.activeDevice === 'touch') {
+      this.hudControlHint.textContent =
+        'Stick Move / Weight · Drag Camera · Jump · Hold Catch · Sprint';
+    } else {
+      const moveStr = `${formatBindingCode(b.moveForward)}${formatBindingCode(b.moveLeft)}${formatBindingCode(b.moveBackward)}${formatBindingCode(b.moveRight)}`;
+      const jumpStr = formatBindingCode(b.jump);
+      const catchStr = formatBindingCode(b.catch);
+      const sprintStr = formatBindingCode(b.sprint);
+      this.hudControlHint.textContent =
+        `${moveStr} Move / Weight · ${jumpStr} Jump · Hold ${catchStr} Catch / Swing · ${sprintStr} Sprint · Arrows / Mouse Camera · Esc Pause`;
+    }
+  }
+
   private bindDOM(): void {
     this.btnPlay.addEventListener('click', () => {
       this.events.emit('ui:click');
@@ -193,9 +247,22 @@ export class UIManager {
       this.actions.onOpenSettings();
     });
 
+    this.btnHudDebug.addEventListener('click', () => {
+      this.events.emit('ui:click');
+      this.actions.onToggleDebug();
+    });
+
     this.btnHudSettings.addEventListener('click', () => {
       this.events.emit('ui:click');
       this.actions.onOpenSettings();
+    });
+
+    this.areaButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.events.emit('ui:click');
+        const area = btn.dataset.area as TestAreaId;
+        this.actions.onTeleportArea(area);
+      });
     });
 
     this.btnSettingsClose.addEventListener('click', () => {
@@ -254,13 +321,23 @@ export class UIManager {
       this.settings.updateGraphics({ drawDistance: Number(this.optDrawDist.value) });
     });
 
-    // Camera & Audio sliders
+    // Camera & Audio controls
     this.optCamSens.addEventListener('input', () => {
       this.settings.updateCamera({ sensitivity: Number(this.optCamSens.value) });
     });
     this.optCamDist.addEventListener('input', () => {
       this.settings.updateCamera({ distance: Number(this.optCamDist.value) });
     });
+    this.optCamSmooth.addEventListener('input', () => {
+      this.settings.updateCamera({ smoothing: Number(this.optCamSmooth.value) });
+    });
+    this.optCamInvertX.addEventListener('change', () => {
+      this.settings.updateCamera({ invertX: this.optCamInvertX.checked });
+    });
+    this.optCamInvertY.addEventListener('change', () => {
+      this.settings.updateCamera({ invertY: this.optCamInvertY.checked });
+    });
+
     this.optVolMaster.addEventListener('input', () => {
       this.settings.updateAudio({ masterVolume: Number(this.optVolMaster.value) });
     });
@@ -273,7 +350,14 @@ export class UIManager {
   }
 
   private bindEvents(): void {
-    this.events.on('settings:changed', (s) => this.syncSettingsUI(s));
+    this.events.on('settings:changed', (s) => {
+      this.syncSettingsUI(s);
+      this.updateControlHint();
+    });
+    this.events.on('input:device_changed', (device) => {
+      this.activeDevice = device;
+      this.updateControlHint();
+    });
     this.events.on('player:telemetry', (snap) => this.updateTelemetry(snap));
     this.events.on('region:changed', (region) => {
       this.hudRegion.textContent = region.name;
@@ -291,10 +375,36 @@ export class UIManager {
 
   private updateTelemetry(snap: PlayerSnapshot): void {
     this.hudAltitude.textContent = `${snap.altitude.toFixed(1)} m`;
+    this.hudState.textContent = snap.state;
     this.hudFalls.textContent = String(snap.falls);
-    this.badgeGripL.classList.toggle('active', snap.leftGrip);
-    this.badgeGripR.classList.toggle('active', snap.rightGrip);
-    this.hudStaminaFill.style.width = `${Math.round(snap.stamina * 100)}%`;
+
+    // Contextual catch / hang prompt (adapts to active input device)
+    const catchKey =
+      this.activeDevice === 'gamepad'
+        ? 'RT'
+        : this.activeDevice === 'touch'
+          ? 'CATCH'
+          : formatBindingCode(this.settings.current.bindings.catch);
+
+    if (snap.hanging || snap.swinging || snap.catching) {
+      this.hudCatchPrompt.textContent = `HOLDING · SHIFT WEIGHT TO SWING · RELEASE [${catchKey}]`;
+      this.hudCatchPrompt.className = 'catch-prompt visible active';
+    } else if (snap.catchableKind !== 'none') {
+      const tag = snap.catchableKind === 'precision' ? 'PRECISION' : 'CATCH';
+      this.hudCatchPrompt.textContent = `HOLD [${catchKey}] ${tag} · ${snap.catchableLabel.toUpperCase()}`;
+      this.hudCatchPrompt.className = `catch-prompt visible ${snap.catchableKind}`;
+    } else {
+      this.hudCatchPrompt.className = 'catch-prompt';
+    }
+
+    if (this.debugVisible) {
+      this.dbgState.textContent = `${snap.state}${snap.narrowSurface ? ' [NARROW]' : ''}`;
+      this.dbgVel.textContent = `${snap.speed.toFixed(2)} m/s (vy ${snap.vy.toFixed(1)})`;
+      this.dbgSwing.textContent = `${snap.swingAngle.toFixed(1)}° / ${snap.swingSpeed.toFixed(2)} rad/s`;
+      this.dbgSurface.textContent = `${snap.surfaceType} · lean (${snap.leanForward.toFixed(2)}, ${snap.leanSide.toFixed(2)})`;
+      this.dbgCatch.textContent =
+        snap.catchableKind === 'none' ? 'NONE' : `${snap.catchableKind.toUpperCase()} (${snap.catchableLabel})`;
+    }
   }
 
   private syncSettingsUI(s: PersistedSettings): void {
@@ -314,6 +424,10 @@ export class UIManager {
     this.valCamSens.textContent = s.camera.sensitivity.toFixed(2);
     this.optCamDist.value = String(s.camera.distance);
     this.valCamDist.textContent = `${s.camera.distance.toFixed(1)}m`;
+    this.optCamSmooth.value = String(s.camera.smoothing);
+    this.valCamSmooth.textContent = `${Math.round(s.camera.smoothing * 100)}%`;
+    this.optCamInvertX.checked = s.camera.invertX;
+    this.optCamInvertY.checked = s.camera.invertY;
 
     this.optVolMaster.value = String(s.audio.masterVolume);
     this.valVolMaster.textContent = `${Math.round(s.audio.masterVolume * 100)}%`;

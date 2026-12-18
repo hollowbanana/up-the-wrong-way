@@ -1,3 +1,5 @@
+import type * as THREE from 'three';
+
 export type GameScreen = 'title' | 'playing' | 'paused' | 'gameover';
 
 export type GraphicsPreset = 'ultra' | 'medium' | 'low' | 'potato';
@@ -19,7 +21,10 @@ export interface GraphicsSettings {
 
 export interface CameraSettings {
   sensitivity: number;
+  invertX: boolean;
+  invertY: boolean;
   distance: number;
+  smoothing: number;
 }
 
 export interface AudioSettings {
@@ -28,18 +33,20 @@ export interface AudioSettings {
   sfxVolume: number;
 }
 
+export type InputDeviceType = 'keyboard' | 'gamepad' | 'touch';
+
 export type InputAction =
   | 'moveForward'
   | 'moveBackward'
   | 'moveLeft'
   | 'moveRight'
   | 'jump'
+  | 'catch'
   | 'sprint'
-  | 'interact'
-  | 'brace'
-  | 'gripLeft'
-  | 'gripRight'
-  | 'recover'
+  | 'camLeft'
+  | 'camRight'
+  | 'camUp'
+  | 'camDown'
   | 'pause';
 
 export type KeyBindingMap = Record<InputAction, string>;
@@ -67,7 +74,7 @@ export interface RegionDefinition {
   subtitle: string;
   minAltitude: number;
   maxAltitude: number;
-  implementedInPhase0: boolean;
+  implementedInPhase1: boolean;
   fogColor: string;
   skyZenith: string;
   skyHorizon: string;
@@ -75,24 +82,46 @@ export interface RegionDefinition {
 
 export type SurfaceType = 'concrete' | 'rusted_steel' | 'wood' | 'hazard';
 
-export type CharacterAnimState =
-  | 'idle'
-  | 'walk'
-  | 'sprint'
-  | 'jump'
-  | 'fall'
-  | 'climb_grip'
-  | 'brace'
-  | 'dazed'
-  | 'recover';
+export type MovementState =
+  | 'IDLE'
+  | 'WALKING'
+  | 'RUNNING'
+  | 'SPRINTING'
+  | 'JUMPING'
+  | 'AIRBORNE'
+  | 'CATCHING'
+  | 'HANGING'
+  | 'SWINGING'
+  | 'RELEASING'
+  | 'LANDING'
+  | 'SLIPPING'
+  | 'FALLING'
+  | 'RECOVERING';
 
-export interface HandGripState {
-  gripping: boolean;
-  canGrip: boolean;
-  worldPoint: { x: number; y: number; z: number } | null;
-  surfaceNormal: { x: number; y: number; z: number } | null;
-  surfaceType: SurfaceType;
+export type CatchKind = 'auto' | 'precision';
+export type CatchShape = 'bar' | 'ledge';
+
+export interface CatchSurface {
+  id: string;
+  kind: CatchKind;
+  shape: CatchShape;
+  start: THREE.Vector3;
+  end: THREE.Vector3;
+  normal: THREE.Vector3;
+  surface: SurfaceType;
+  reachRadius: number;
+  label: string;
+  colliderHandle?: number;
 }
+
+export interface CatchCandidate {
+  surface: CatchSurface;
+  point: THREE.Vector3;
+  distance: number;
+  alignment: number;
+}
+
+export type TestAreaId = 'A' | 'B' | 'C' | 'D' | 'E' | 'SUMMIT';
 
 export interface PlayerSnapshot {
   x: number;
@@ -101,20 +130,28 @@ export interface PlayerSnapshot {
   vx: number;
   vy: number;
   vz: number;
+  speed: number;
   yaw: number;
+  state: MovementState;
   grounded: boolean;
   sprinting: boolean;
-  bracing: boolean;
-  dazed: boolean;
-  stamina: number;
-  frustration: number;
-  falls: number;
+  catching: boolean;
+  hanging: boolean;
+  swinging: boolean;
+  slipping: boolean;
+  recovering: boolean;
+  narrowSurface: boolean;
   altitude: number;
   peakAltitude: number;
+  falls: number;
   surfaceType: SurfaceType;
-  animState: CharacterAnimState;
-  leftGrip: boolean;
-  rightGrip: boolean;
+  catchableKind: 'none' | CatchKind;
+  catchableLabel: string;
+  swingAngle: number;
+  swingSpeed: number;
+  leanForward: number;
+  leanSide: number;
+  activeDevice: InputDeviceType;
 }
 
 export interface GameHandle {
@@ -125,6 +162,7 @@ export interface GameHandle {
     region: RegionId;
     regionName: string;
     graphicsPreset: GraphicsPreset;
+    debugOverlay: boolean;
     player: PlayerSnapshot;
   };
   sim(seconds: number): void;
@@ -132,6 +170,8 @@ export interface GameHandle {
   resume(): void;
   setGraphicsPreset(preset: GraphicsPreset): void;
   teleportTo(x: number, y: number, z: number): void;
+  teleportToArea(area: TestAreaId): void;
+  setDebugOverlay(enabled: boolean): void;
 }
 
 declare global {
