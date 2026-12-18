@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>UP THE WRONG WAY</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+      "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+    }
+  }
+  </script>
+  <script src="https://www.gstatic.com/pillowfort/touch-gamepad/v1.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg-plate: rgba(14, 17, 21, 0.78);
+      --bg-plate-strong: rgba(11, 14, 18, 0.92);
+      --border-steel: rgba(212, 165, 68, 0.42);
+      --border-dim: rgba(255, 255, 255, 0.14);
+      --accent-hazard: #e5a93c;
+      --accent-rust: #c95d32;
+      --accent-ok: #78c47f;
+      --text-main: #eef0f2;
+      --text-muted: #a6aeb8;
+      --font-display: "Arial Black", "Impact", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "Consolas", "SFMono-Regular", "Liberation Mono", ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #141920;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      outline: none;
+    }
+
+    #ui-root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .hud-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hud-layer.active {
+      display: flex;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-left: 52px; /* Safe room for host Play menu on phones */
+    }
+
+    .hud-plate {
+      background: var(--bg-plate);
+      border: 1px solid var(--border-steel);
+      border-left: 4px solid var(--accent-hazard);
+      padding: 8px 14px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .telemetry-grid {
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .telemetry-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .telemetry-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .telemetry-value.region {
+      color: var(--accent-hazard);
+      font-size: 15px;
+      letter-spacing: 0.06em;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .btn-industrial {
+      pointer-events: auto;
+      background: var(--bg-plate-strong);
+      color: var(--text-main);
+      border: 1px solid var(--border-steel);
+      padding: 10px 16px;
+      min-height: 44px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+    }
+
+    .btn-industrial:hover,
+    .btn-industrial:focus-visible {
+      background: rgba(229, 169, 60, 0.22);
+      border-color: var(--accent-hazard);
+      outline: none;
+    }
+
+    .btn-industrial:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent-hazard);
+      color: #111418;
+      border-color: #f3c462;
+      font-size: 16px;
+      padding: 12px 28px;
+    }
+
+    .btn-primary:hover,
+    .btn-primary:focus-visible {
+      background: #f3be54;
+      color: #0d1013;
+    }
+
+    .btn-primary[data-gate="loading"] {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-banner {
+      display: none;
+      background: rgba(168, 52, 32, 0.88);
+      border: 1px solid #f0896a;
+      color: #fff;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .status-banner.visible {
+      display: block;
+    }
+
+    .grip-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-plate);
+      border: 1px solid var(--border-dim);
+      padding: 7px 14px;
+    }
+
+    .hand-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border: 1px solid var(--border-dim);
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      min-width: 64px;
+      text-align: center;
+    }
+
+    .hand-badge.active {
+      border-color: var(--accent-hazard);
+      color: #111418;
+      background: var(--accent-hazard);
+    }
+
+    .stamina-track {
+      width: 140px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+
+    .stamina-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent-rust), var(--accent-hazard));
+      transition: width 0.06s linear;
+    }
+
+    .control-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(11, 14, 18, 0.66);
+      padding: 4px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: center;
+    }
+
+    /* Title Screen Overlay (over live 3D world) */
+    .title-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-start;
+      padding: clamp(20px, 5vw, 56px);
+      background: linear-gradient(90deg, rgba(10, 13, 18, 0.84) 0%, rgba(10, 13, 18, 0.42) 48%, rgba(10, 13, 18, 0.05) 100%);
+      pointer-events: auto;
+    }
+
+    .title-overlay.hidden {
+      display: none;
+    }
+
+    .title-tag {
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      color: var(--accent-hazard);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      border-left: 3px solid var(--accent-hazard);
+      padding-left: 10px;
+    }
+
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5.5vw, 60px);
+      line-height: 0.98;
+      letter-spacing: 0.04em;
+      margin: 0 0 10px 0;
+      color: #f6f7f9;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.75);
+    }
+
+    .title-sub {
+      font-size: 14px;
+      color: #c8d0da;
+      max-width: 440px;
+      line-height: 1.45;
+      margin: 0 0 22px 0;
+    }
+
+    .title-buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      z-index: 20;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .settings-panel {
+      width: min(740px, 100%);
+      max-height: calc(100dvh - 32px);
+      background: var(--bg-plate-strong);
+      border: 1px solid var(--border-steel);
+      border-top: 4px solid var(--accent-hazard);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-dim);
+      gap: 12px;
+    }
+
+    .settings-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      margin: 0;
+      color: var(--accent-hazard);
+    }
+
+    .settings-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-dim);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      padding: 11px 12px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--accent-hazard);
+      border-bottom-color: var(--accent-hazard);
+      background: rgba(229, 169, 60, 0.08);
+    }
+
+    .settings-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      padding: 10px 8px;
+      min-height: 44px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-dim);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      background: var(--accent-hazard);
+      color: #111418;
+      border-color: #f3c462;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .setting-label {
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .setting-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .setting-control select,
+    .setting-control input[type="range"] {
+      accent-color: var(--accent-hazard);
+      font-family: var(--font-mono);
+    }
+
+    .setting-control select {
+      background: #1a2028;
+      color: var(--text-main);
+      border: 1px solid var(--border-steel);
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .setting-value {
+      min-width: 48px;
+      text-align: right;
+      font-size: 12px;
+      color: var(--accent-hazard);
+    }
+
+    .binding-btn {
+      min-width: 118px;
+      min-height: 36px;
+      padding: 6px 10px;
+      background: #1a2028;
+      border: 1px solid var(--border-steel);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .binding-btn.listening {
+      background: var(--accent-rust);
+      border-color: #ff9c78;
+      color: #fff;
+    }
+
+    .settings-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-dim);
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .hud-top {
+        padding-left: 58px;
+      }
+      .telemetry-grid {
+        gap: 10px;
+      }
+      .telemetry-value {
+        font-size: 15px;
+      }
+      .control-hint {
+        display: none;
+      }
+      .title-overlay {
+        justify-content: center;
+        padding: 18px 24px 18px 66px;
+      }
+      .title-sub {
+        font-size: 13px;
+        margin-bottom: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" tabindex="0"></canvas>
+
+    <!-- Title Overlay -->
+    <div id="title-overlay" class="title-overlay">
+      <div class="title-tag">THE STACK // PHASE 0 FOUNDATION</div>
+      <h1 class="title-heading">UP THE WRONG WAY</h1>
+      <p class="title-sub">
+        Single-player 3D physics climbing foundation. Test movement, third-person camera,
+        independent hand gripping, bracing, and fall recovery at Sector 01: THE BOTTOM.
+      </p>
+      <div class="title-buttons">
+        <button id="btn-play" class="btn-industrial btn-primary" data-gate="loading" disabled>LOADING...</button>
+        <button id="btn-title-settings" class="btn-industrial">SETTINGS</button>
+      </div>
+    </div>
+
+    <!-- Minimal Gameplay HUD -->
+    <div id="hud-layer" class="hud-layer">
+      <div class="hud-top">
+        <div class="hud-plate">
+          <div class="telemetry-grid">
+            <div class="telemetry-item">
+              <span class="telemetry-label">ALTITUDE</span>
+              <span id="hud-altitude" class="telemetry-value">0.0 m</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">REGION</span>
+              <span id="hud-region" class="telemetry-value region">THE BOTTOM</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">FALLS</span>
+              <span id="hud-falls" class="telemetry-value">0</span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-hud-settings" class="btn-industrial">SETTINGS</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div id="hud-status-banner" class="status-banner"></div>
+        <div class="grip-bar-wrap">
+          <span id="badge-grip-l" class="hand-badge">L-GRIP</span>
+          <div class="stamina-track" title="Brace &amp; Grip Stamina">
+            <div id="hud-stamina-fill" class="stamina-fill"></div>
+          </div>
+          <span id="badge-grip-r" class="hand-badge">R-GRIP</span>
+        </div>
+        <div id="hud-control-hint" class="control-hint">
+          WASD Move · Mouse Look · Space Jump · Shift Sprint · LMB/RMB Grip · E Grab · Q Brace · R Recover · Esc Settings
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="settings-panel">
+        <div class="settings-header">
+          <h2 class="settings-title">SETTINGS</h2>
+          <button id="btn-settings-close" class="btn-industrial">CLOSE</button>
+        </div>
+        <div class="settings-tabs">
+          <button class="tab-btn active" data-tab="graphics">GRAPHICS</button>
+          <button class="tab-btn" data-tab="camera-audio">CAMERA &amp; AUDIO</button>
+          <button class="tab-btn" data-tab="controls">CONTROLS</button>
+        </div>
+        <div class="settings-body">
+          <!-- Graphics Tab -->
+          <div id="tab-graphics" class="tab-pane active">
+            <div class="preset-row">
+              <button class="preset-btn" data-preset="ultra">ULTRA</button>
+              <button class="preset-btn" data-preset="medium">MEDIUM</button>
+              <button class="preset-btn" data-preset="low">LOW</button>
+              <button class="preset-btn" data-preset="potato">POTATO</button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Shadows</span>
+              <div class="setting-control">
+                <select id="opt-shadows">
+                  <option value="high">High (2048)</option>
+                  <option value="medium">Medium (1024)</option>
+                  <option value="low">Low (512)</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Ambient Lighting</span>
+              <div class="setting-control">
+                <select id="opt-ambient">
+                  <option value="high">Full 3-Point</option>
+                  <option value="medium">Balanced</option>
+                  <option value="low">Flat Fill</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Post-Processing (Bloom)</span>
+              <div class="setting-control">
+                <select id="opt-postfx">
+                  <option value="on">Enabled</option>
+                  <option value="off">Disabled</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Texture Quality</span>
+              <div class="setting-control">
+                <select id="opt-textures">
+                  <option value="high">High (Aniso 8x)</option>
+                  <option value="medium">Medium (Aniso 4x)</option>
+                  <option value="low">Low (Linear)</option>
+                  <option value="potato">Potato (Flat)</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Environmental Effects</span>
+              <div class="setting-control">
+                <select id="opt-envfx">
+                  <option value="high">High Dust + Fog</option>
+                  <option value="medium">Medium</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Draw Distance</span>
+              <div class="setting-control">
+                <input id="opt-draw-distance" type="range" min="45" max="240" step="5" value="180">
+                <span id="val-draw-distance" class="setting-value">180m</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Camera & Audio Tab -->
+          <div id="tab-camera-audio" class="tab-pane">
+            <div class="setting-row">
+              <span class="setting-label">Camera Sensitivity</span>
+              <div class="setting-control">
+                <input id="opt-cam-sens" type="range" min="0.2" max="2.5" step="0.05" value="1.0">
+                <span id="val-cam-sens" class="setting-value">1.00</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Camera Distance</span>
+              <div class="setting-control">
+                <input id="opt-cam-dist" type="range" min="2.5" max="7.5" step="0.25" value="4.6">
+                <span id="val-cam-dist" class="setting-value">4.6m</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Master Volume</span>
+              <div class="setting-control">
+                <input id="opt-vol-master" type="range" min="0" max="1" step="0.05" value="0.75">
+                <span id="val-vol-master" class="setting-value">75%</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Music Volume</span>
+              <div class="setting-control">
+                <input id="opt-vol-music" type="range" min="0" max="1" step="0.05" value="0.45">
+                <span id="val-vol-music" class="setting-value">45%</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">SFX Volume</span>
+              <div class="setting-control">
+                <input id="opt-vol-sfx" type="range" min="0" max="1" step="0.05" value="0.80">
+                <span id="val-vol-sfx" class="setting-value">80%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls Tab -->
+          <div id="tab-controls" class="tab-pane">
+            <div id="bindings-list"></div>
+          </div>
+        </div>
+        <div class="settings-footer">
+          <button id="btn-reset-defaults" class="btn-industrial">RESET DEFAULTS</button>
+          <button id="btn-resume-play" class="btn-industrial btn-primary">RESUME</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>
