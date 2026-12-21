@@ -170,10 +170,21 @@ export class RendererManager {
     }
   }
 
+  private readonly targetFogColor = new THREE.Color('#6f757c');
+  private readonly targetZenithColor = new THREE.Color('#223142');
+  private readonly targetHorizonColor = new THREE.Color('#949490');
+  private atmosphereInitialized = false;
+
   setAtmosphere(fogColor: string, zenith: string, horizon: string): void {
-    this.fog.color.set(fogColor);
-    this.skyUniforms.uZenith.value.set(zenith);
-    this.skyUniforms.uHorizon.value.set(horizon);
+    this.targetFogColor.set(fogColor);
+    this.targetZenithColor.set(zenith);
+    this.targetHorizonColor.set(horizon);
+    if (!this.atmosphereInitialized) {
+      this.atmosphereInitialized = true;
+      this.fog.color.copy(this.targetFogColor);
+      this.skyUniforms.uZenith.value.copy(this.targetZenithColor);
+      this.skyUniforms.uHorizon.value.copy(this.targetHorizonColor);
+    }
   }
 
   applyGraphicsSettings(settings: GraphicsSettings): void {
@@ -245,14 +256,14 @@ export class RendererManager {
     const dustMat = this.dustPoints.material as THREE.PointsMaterial;
     dustMat.opacity = settings.environmentalEffects === 'high' ? 0.48 : 0.25;
 
-    // 7. Draw distance & fog density
-    this.camera.far = Math.max(60, settings.drawDistance + 40);
+    // 7. Draw distance & fog density (balanced so distant silhouettes fade while climbing routes stay crisp)
+    this.camera.far = Math.max(160, settings.drawDistance + 220);
     this.camera.updateProjectionMatrix();
-    this.skyMesh.scale.setScalar((this.camera.far * 0.82) / 180);
+    this.skyMesh.scale.setScalar((this.camera.far * 0.85) / 180);
     this.fog.density =
       settings.environmentalEffects === 'off'
-        ? 0.0035
-        : Math.max(0.004, 1.35 / Math.max(settings.drawDistance, 45));
+        ? 0.0020
+        : Math.max(0.0024, 0.72 / Math.max(settings.drawDistance, 45));
 
     this.resize();
   }
@@ -274,22 +285,91 @@ export class RendererManager {
   updateAtmosphere(dt: number, focusPos: THREE.Vector3): void {
     this.elapsed += dt;
 
-    // Keep sky dome and shadow frustum centered on player
+    // Smooth atmospheric color transition between regions
+    const lerpRate = 1 - Math.exp(-2.2 * Math.max(dt, 0.001));
+    this.fog.color.lerp(this.targetFogColor, lerpRate);
+    this.skyUniforms.uZenith.value.lerp(this.targetZenithColor, lerpRate);
+    this.skyUniforms.uHorizon.value.lerp(this.targetHorizonColor, lerpRate);
+
+    // Keep sky dome and shadow frustum centered on player; shift light angle across regions
     this.skyMesh.position.copy(focusPos);
-    this.keyLight.position.set(focusPos.x + 18, focusPos.y + 30, focusPos.z + 16);
+    const discardedT = THREE.MathUtils.clamp((focusPos.y - 62.0) / 16.0, 0, 1);
+    const machineT = THREE.MathUtils.clamp((focusPos.y - 154.0) / 16.0, 0, 1);
+    const neighborhoodT = THREE.MathUtils.clamp((focusPos.y - 280.0) / 16.0, 0, 1);
+    const aboveT = THREE.MathUtils.clamp((focusPos.y - 402.0) / 18.0, 0, 1);
+    const topT = THREE.MathUtils.clamp((focusPos.y - 552.0) / 18.0, 0, 1);
+    const quietT = THREE.MathUtils.clamp((focusPos.y - 660.0) / 12.0, 0, 1);
+    const sunX = THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(
+          THREE.MathUtils.lerp(THREE.MathUtils.lerp(18, 25, discardedT), 14, machineT),
+          22,
+          neighborhoodT,
+        ),
+        30,
+        aboveT,
+      ),
+      26,
+      topT,
+    );
+    const sunY = THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(
+          THREE.MathUtils.lerp(THREE.MathUtils.lerp(30, 22, discardedT), 34, machineT),
+          38,
+          neighborhoodT,
+        ),
+        44,
+        aboveT,
+      ),
+      34,
+      topT,
+    );
+    const sunZ = THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(
+          THREE.MathUtils.lerp(THREE.MathUtils.lerp(16, 14, discardedT), 18, machineT),
+          20,
+          neighborhoodT,
+        ),
+        26,
+        aboveT,
+      ),
+      32,
+      topT,
+    );
+    this.keyLight.position.set(focusPos.x + sunX, focusPos.y + sunY, focusPos.z + sunZ);
     this.keyLight.target.position.copy(focusPos);
     this.keyLight.target.updateMatrixWorld();
 
-    // Animate construction dust motes when enabled
+    // Subtle altitude-driven exposure/lighting shift across Regions 01-06 (warm golden calm at THE TOP)
+    const altT = THREE.MathUtils.clamp(focusPos.y / 64.0, 0, 1);
+    const machineLightBoost = machineT * 0.15;
+    const neighborhoodBoost = neighborhoodT * 0.12;
+    const aboveWarmSun = aboveT * (0.14 + Math.max(0, Math.sin(this.elapsed * 0.08)) * 0.16);
+    const topGoldenWarmth = topT * 0.18 + quietT * 0.12;
+    this.keyLight.intensity =
+      2.35 + altT * 0.35 + machineLightBoost + neighborhoodBoost + aboveWarmSun + topGoldenWarmth + Math.sin(this.elapsed * 0.17) * 0.06;
+
+    // Gentle golden dust motes in THE QUIET PLACE and THE TOP
+    const dustMat = this.dustPoints.material as THREE.PointsMaterial;
+    dustMat.color.setRGB(
+      THREE.MathUtils.lerp(0.85, 0.98, topT),
+      THREE.MathUtils.lerp(0.83, 0.89, topT),
+      THREE.MathUtils.lerp(0.78, 0.72, topT),
+    );
+
+    // Animate construction & junkyard dust motes when enabled (faster horizontal drift higher up in wind)
     if (this.envEffectsLevel !== 'off') {
       const attr = this.dustPoints.geometry.getAttribute('position') as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
       const speed = this.envEffectsLevel === 'high' ? 1.0 : 0.5;
+      const windDrift = 0.6 + altT * 1.4 + discardedT * 0.8;
       for (let i = 0; i < arr.length; i += 3) {
         const bx = this.dustBasePositions[i];
         const by = this.dustBasePositions[i + 1];
         const bz = this.dustBasePositions[i + 2];
-        arr[i] = focusPos.x + bx + Math.sin(this.elapsed * 0.45 * speed + by) * 0.6;
+        arr[i] = focusPos.x + bx + Math.sin(this.elapsed * 0.45 * speed + by) * windDrift;
         arr[i + 1] = focusPos.y + ((by + this.elapsed * 0.18 * speed) % 20) - 2;
         arr[i + 2] = focusPos.z + bz + Math.cos(this.elapsed * 0.35 * speed + bx) * 0.6;
       }

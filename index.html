@@ -155,6 +155,115 @@
       min-width: 96px;
     }
 
+    .telemetry-value.timer {
+      font-variant-numeric: tabular-nums;
+      color: #f3f6fa;
+      min-width: 82px;
+    }
+
+    .telemetry-value.timer.completed {
+      color: #ffd88a;
+      text-shadow: 0 0 10px rgba(255, 216, 138, 0.45);
+    }
+
+    .hud-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .hud-progress-track {
+      flex: 1;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .hud-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-hazard), #ffe09a);
+      transition: width 0.12s linear;
+    }
+
+    .hud-progress-pct {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 30px;
+      text-align: right;
+    }
+
+    /* Completion Modal (THE TOP) */
+    .completion-panel {
+      width: min(560px, 100%);
+      background: rgba(12, 16, 24, 0.94);
+      border: 1px solid rgba(242, 212, 148, 0.52);
+      border-top: 4px solid #f5cc7a;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+    }
+
+    .completion-tag {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: #f5cc7a;
+      text-transform: uppercase;
+    }
+
+    .completion-title {
+      font-family: var(--font-display);
+      font-size: clamp(26px, 4vw, 38px);
+      letter-spacing: 0.06em;
+      margin: 0;
+      color: #fbf8f0;
+    }
+
+    .completion-quote {
+      font-size: 13px;
+      line-height: 1.55;
+      color: #d6dde6;
+      margin: 0;
+      padding-left: 12px;
+      border-left: 2px solid rgba(245, 204, 122, 0.55);
+      font-style: italic;
+    }
+
+    .completion-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .completion-stat {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .completion-stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff6e0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .completion-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
     .hud-actions {
       display: flex;
       align-items: center;
@@ -216,6 +325,8 @@
       top: 76px;
       right: 16px;
       width: 280px;
+      max-height: calc(100dvh - 110px);
+      overflow-y: auto;
       background: rgba(10, 13, 18, 0.88);
       border: 1px solid var(--border-dim);
       border-top: 3px solid var(--accent-precision);
@@ -322,6 +433,22 @@
       background: rgba(229, 169, 60, 0.92);
       border-color: #f6cf77;
       color: #101419;
+    }
+
+    .pointer-lock-prompt {
+      display: none;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: #dbe3ec;
+      background: rgba(11, 14, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 4px 12px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .pointer-lock-prompt.visible {
+      display: block;
     }
 
     .control-hint {
@@ -576,11 +703,23 @@
       .hud-top {
         padding-left: 58px;
       }
+      .hud-plate {
+        padding: 6px 10px;
+      }
       .telemetry-grid {
         gap: 10px;
       }
       .telemetry-value {
-        font-size: 14px;
+        font-size: 13px;
+      }
+      .telemetry-value.region {
+        font-size: 12px;
+      }
+      .telemetry-value.timer {
+        min-width: 68px;
+      }
+      .telemetry-item.hide-mobile {
+        display: none;
       }
       .control-hint {
         display: none;
@@ -596,6 +735,16 @@
       #btn-hud-debug {
         display: none;
       }
+      .completion-panel {
+        padding: 16px 18px;
+        gap: 12px;
+      }
+      .completion-stats {
+        gap: 8px;
+      }
+      .completion-stat-val {
+        font-size: 15px;
+      }
     }
   </style>
 </head>
@@ -605,11 +754,11 @@
 
     <!-- Title Overlay -->
     <div id="title-overlay" class="title-overlay">
-      <div class="title-tag">THE STACK // PHASE 1 MOVEMENT PROTOTYPE</div>
+      <div class="title-tag">THE STACK // ALL SIX REGIONS: THE BOTTOM · THE DISCARDED · THE MACHINE · THE WRONG NEIGHBORHOOD · ABOVE EVERYTHING · THE TOP</div>
       <h1 class="title-heading">UP THE WRONG WAY</h1>
       <p class="title-sub">
-        Control Jian Loca's weight and shape his momentum. Run, jump, catch surfaces,
-        build natural swing momentum, and release with precision across Areas A–E.
+        Ascend the entire vertical world of THE STACK — from the abandoned construction site of THE BOTTOM
+        through THE DISCARDED, THE MACHINE, THE WRONG NEIGHBORHOOD, and ABOVE EVERYTHING to THE TOP.
       </p>
       <div class="title-buttons">
         <button id="btn-play" class="btn-industrial btn-primary" data-gate="loading" disabled>LOADING...</button>
@@ -617,7 +766,7 @@
       </div>
     </div>
 
-    <!-- Clean Phase 1 Gameplay HUD -->
+    <!-- Clean Gameplay HUD -->
     <div id="hud-layer" class="hud-layer">
       <div class="hud-top">
         <div class="hud-plate">
@@ -627,17 +776,27 @@
               <span id="hud-altitude" class="telemetry-value">0.0 m</span>
             </div>
             <div class="telemetry-item">
-              <span class="telemetry-label">REGION</span>
-              <span id="hud-region" class="telemetry-value region">THE BOTTOM</span>
-            </div>
-            <div class="telemetry-item">
-              <span class="telemetry-label">STATE</span>
-              <span id="hud-state" class="telemetry-value state">IDLE</span>
+              <span class="telemetry-label">TIME</span>
+              <span id="hud-timer" class="telemetry-value timer">00:00.00</span>
             </div>
             <div class="telemetry-item">
               <span class="telemetry-label">FALLS</span>
               <span id="hud-falls" class="telemetry-value">0</span>
             </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">REGION</span>
+              <span id="hud-region" class="telemetry-value region">THE BOTTOM</span>
+            </div>
+            <div class="telemetry-item hide-mobile">
+              <span class="telemetry-label">STATE</span>
+              <span id="hud-state" class="telemetry-value state">IDLE</span>
+            </div>
+          </div>
+          <div class="hud-progress-wrap" aria-label="Vertical climb progress">
+            <div class="hud-progress-track">
+              <div id="hud-progress-fill" class="hud-progress-fill"></div>
+            </div>
+            <span id="hud-progress-pct" class="hud-progress-pct">0%</span>
           </div>
         </div>
         <div class="hud-actions">
@@ -653,21 +812,83 @@
         <div class="debug-row"><span class="debug-key">SWING</span><span id="dbg-swing" class="debug-val">0.0°</span></div>
         <div class="debug-row"><span class="debug-key">SURFACE</span><span id="dbg-surface" class="debug-val">concrete</span></div>
         <div class="debug-row"><span class="debug-key">CATCH</span><span id="dbg-catch" class="debug-val">NONE</span></div>
+        <div class="debug-row"><span class="debug-key">TARGET</span><span id="dbg-catch-target" class="debug-val">INACTIVE · --</span></div>
+        <div class="debug-row"><span class="debug-key">CATCH DBG</span><span id="dbg-catch-input" class="debug-val">FRESH: NO · NO_TARGET</span></div>
         <div class="debug-areas">
-          <button class="area-jump-btn" data-area="A">AREA A</button>
-          <button class="area-jump-btn" data-area="B">AREA B</button>
-          <button class="area-jump-btn" data-area="C">AREA C</button>
-          <button class="area-jump-btn" data-area="D">AREA D</button>
-          <button class="area-jump-btn" data-area="E">AREA E</button>
-          <button class="area-jump-btn" data-area="SUMMIT">SUMMIT</button>
+          <button class="area-jump-btn" data-area="A">SEC A</button>
+          <button class="area-jump-btn" data-area="B">SEC B</button>
+          <button class="area-jump-btn" data-area="C">SEC C</button>
+          <button class="area-jump-btn" data-area="D">SEC D</button>
+          <button class="area-jump-btn" data-area="E">SEC E</button>
+          <button class="area-jump-btn" data-area="SUMMIT">ASCENT</button>
+          <button class="area-jump-btn" data-area="D_A">D-A</button>
+          <button class="area-jump-btn" data-area="D_B">D-B</button>
+          <button class="area-jump-btn" data-area="D_C">D-C</button>
+          <button class="area-jump-btn" data-area="D_D">D-D</button>
+          <button class="area-jump-btn" data-area="D_E">D-E</button>
+          <button class="area-jump-btn" data-area="D_SUMMIT">APEX</button>
+          <button class="area-jump-btn" data-area="M_A">M-A</button>
+          <button class="area-jump-btn" data-area="M_B">M-B</button>
+          <button class="area-jump-btn" data-area="M_C">M-C</button>
+          <button class="area-jump-btn" data-area="M_D">M-D</button>
+          <button class="area-jump-btn" data-area="M_E">M-E</button>
+          <button class="area-jump-btn" data-area="M_SUMMIT">M-TOP</button>
+          <button class="area-jump-btn" data-area="WN_A">WN-A</button>
+          <button class="area-jump-btn" data-area="WN_B">WN-B</button>
+          <button class="area-jump-btn" data-area="WN_C">WN-C</button>
+          <button class="area-jump-btn" data-area="WN_D">WN-D</button>
+          <button class="area-jump-btn" data-area="WN_E">WN-E</button>
+          <button class="area-jump-btn" data-area="WN_SUMMIT">WN-TOP</button>
+          <button class="area-jump-btn" data-area="AE_A">AE-A</button>
+          <button class="area-jump-btn" data-area="AE_B">AE-B</button>
+          <button class="area-jump-btn" data-area="AE_C">AE-C</button>
+          <button class="area-jump-btn" data-area="AE_D">AE-D</button>
+          <button class="area-jump-btn" data-area="AE_E">AE-E</button>
+          <button class="area-jump-btn" data-area="AE_SUMMIT">AE-TOP</button>
+          <button class="area-jump-btn" data-area="TT_A">TT-A</button>
+          <button class="area-jump-btn" data-area="TT_B">TT-B</button>
+          <button class="area-jump-btn" data-area="TT_C">TT-C</button>
+          <button class="area-jump-btn" data-area="TT_D">TT-D</button>
+          <button class="area-jump-btn" data-area="TT_E">TT-E</button>
+          <button class="area-jump-btn" data-area="TT_SUMMIT">THE TOP</button>
         </div>
       </div>
 
       <div class="hud-bottom">
         <div id="hud-status-banner" class="status-banner"></div>
         <div id="hud-catch-prompt" class="catch-prompt"></div>
+        <div id="hud-pointer-lock-prompt" class="pointer-lock-prompt">Click to lock mouse.</div>
         <div id="hud-control-hint" class="control-hint">
-          WASD Move / Weight · Space Jump · Hold E Catch / Swing · Shift Sprint · Arrows / Mouse Camera · Esc Pause
+          WASD Move / Weight · Space Jump / Catch / Mantle · E Drop / Interact · Shift Sprint · Arrows / Mouse Camera · Esc Pause
+        </div>
+      </div>
+    </div>
+
+    <!-- Completion Overlay (THE TOP — non-destructive, preserves world exploration) -->
+    <div id="completion-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Climb Complete">
+      <div class="completion-panel">
+        <div class="completion-tag">THE STACK // APEX REACHED</div>
+        <h2 class="completion-title">YOU REACHED THE TOP</h2>
+        <p id="comp-quote" class="completion-quote">
+          "Look how far down it goes. I actually made it... up the wrong way and everything." — Jian Loca
+        </p>
+        <div class="completion-stats">
+          <div class="completion-stat">
+            <span class="telemetry-label">CLIMB TIME</span>
+            <span id="comp-time" class="completion-stat-val">00:00.00</span>
+          </div>
+          <div class="completion-stat">
+            <span class="telemetry-label">TOTAL FALLS</span>
+            <span id="comp-falls" class="completion-stat-val">0</span>
+          </div>
+          <div class="completion-stat">
+            <span class="telemetry-label">ELEVATION</span>
+            <span id="comp-altitude" class="completion-stat-val">673.0 m</span>
+          </div>
+        </div>
+        <div class="completion-actions">
+          <button id="btn-continue-exploring" class="btn-industrial btn-primary">CONTINUE EXPLORING</button>
+          <button id="btn-new-climb" class="btn-industrial">NEW CLIMB</button>
         </div>
       </div>
     </div>

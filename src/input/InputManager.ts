@@ -15,9 +15,8 @@ export interface InputStateSnapshot {
   zoomDelta: number;
   jumpHeld: boolean;
   jumpPressed: boolean;
-  catchHeld: boolean;
-  catchPressed: boolean;
-  catchReleased: boolean;
+  releaseHeld: boolean;
+  releasePressed: boolean;
   sprintHeld: boolean;
   activeDevice: InputDeviceType;
 }
@@ -27,8 +26,8 @@ const ACTION_LABELS: Record<InputAction, string> = {
   moveBackward: 'Move / Weight Backward',
   moveLeft: 'Move / Weight Left',
   moveRight: 'Move / Weight Right',
-  jump: 'Jump',
-  catch: 'Catch / Maintain Grip (Hold)',
+  jump: 'Jump / Catch / Mantle',
+  release: 'Drop / Release Ledge',
   sprint: 'Sprint',
   camLeft: 'Camera Orbit Left',
   camRight: 'Camera Orbit Right',
@@ -70,17 +69,19 @@ export class InputManager {
   private mouseLookX = 0;
   private mouseLookY = 0;
   private zoomDelta = 0;
-  private draggingLook = false;
-  private lastDragX = 0;
-  private lastDragY = 0;
   private gameplayActive = false;
 
-  private prevCatchHeld = false;
   private prevPadJump = false;
+  private prevPadRelease = false;
   private prevPadPause = false;
   private prevPadL3 = false;
   private padSprintToggle = false;
   private activeDevice: InputDeviceType = 'keyboard';
+
+  // Pending edge latches: preserved across 0-step render frames (e.g. 120Hz/144Hz)
+  // and consumed exactly once on the first fixed physics step that runs!
+  private pendingJumpPressed = false;
+  private pendingReleasePressed = false;
 
   private rebindAction: InputAction | null = null;
   private rebindCallback: ((code: string) => void) | null = null;
@@ -120,21 +121,31 @@ export class InputManager {
     if (!active) {
       this.pressedCodes.clear();
       this.justPressedCodes.clear();
+      this.pendingJumpPressed = false;
+      this.pendingReleasePressed = false;
       this.mouseLookX = 0;
       this.mouseLookY = 0;
       this.zoomDelta = 0;
-      this.draggingLook = false;
-      this.prevCatchHeld = false;
+      this.prevPadJump = false;
+      this.prevPadRelease = false;
       this.padSprintToggle = false;
-      if (document.pointerLockElement === this.canvas) {
-        document.exitPointerLock?.();
-      }
+      this.exitPointerLock();
       this.platform.setTouchControls(null);
     } else {
+      // Sync gamepad button latch state so holding A/B across pause/resume never emits a phantom rising edge
+      const pads = navigator.getGamepads?.();
+      if (pads) {
+        for (const pad of pads) {
+          if (!pad || !pad.connected) continue;
+          this.prevPadJump = Boolean(pad.buttons[0]?.pressed);
+          this.prevPadRelease = Boolean(pad.buttons[1]?.pressed);
+          break;
+        }
+      }
       this.platform.setTouchControls({
         dpad: 'wasd',
-        a: { label: 'Jump', key: 'Space' },
-        b: { label: 'Catch', key: 'E' },
+        a: { label: 'Jump/Grab', key: 'Space' },
+        b: { label: 'Drop', key: 'E' },
         x: { label: 'Sprint', key: 'ShiftLeft' },
         look: (dx: number, dy: number) => {
           this.setActiveDevice('touch');
@@ -154,6 +165,51 @@ export class InputManager {
   cancelRebind(): void {
     this.rebindAction = null;
     this.rebindCallback = null;
+  }
+
+  private isPointerLocked = false;
+  private ignoreNextLockedMoves = 0;
+
+  get pointerLocked(): boolean {
+    return this.isPointerLocked;
+  }
+
+  requestPointerLock(): void {
+    if (!this.gameplayActive) return;
+    if (this.platform.isTouchDevice()) return;
+    if (document.pointerLockElement === this.canvas) return;
+    if (typeof this.canvas.requestPointerLock !== 'function') return;
+
+    try {
+      const maybePromise = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+      if (maybePromise && typeof maybePromise.catch === 'function') {
+        maybePromise.catch(() => {
+          // Safely ignore pointer-lock denial/unavailability
+          this.isPointerLocked = document.pointerLockElement === this.canvas;
+          this.events.emit('input:pointerlock_changed', this.isPointerLocked);
+        });
+      }
+    } catch {
+      // Safely ignore synchronous pointer-lock errors
+      this.isPointerLocked = false;
+      this.events.emit('input:pointerlock_changed', false);
+    }
+  }
+
+  exitPointerLock(): void {
+    if (document.pointerLockElement === this.canvas) {
+      try {
+        document.exitPointerLock?.();
+      } catch {
+        // Ignore
+      }
+    }
+    if (this.isPointerLocked) {
+      this.isPointerLocked = false;
+      this.mouseLookX = 0;
+      this.mouseLookY = 0;
+      this.events.emit('input:pointerlock_changed', false);
+    }
   }
 
   private setActiveDevice(device: InputDeviceType): void {
@@ -177,7 +233,12 @@ export class InputManager {
     return this.justPressedCodes.has(code);
   }
 
-  sample(): InputStateSnapshot {
+  /**
+   * Samples continuous inputs once per render frame and latches any rising-edge
+   * triggers (jumpPressed, releasePressed) into pending flags so high-refresh-rate
+   * 0-step frames NEVER drop inputs and low-FPS multi-step frames NEVER duplicate edge triggers.
+   */
+  sampleFrame(): InputStateSnapshot {
     const b: KeyBindingMap = this.settings.current.bindings;
 
     // 1. Keyboard inputs (100% playable without mouse)
@@ -197,7 +258,8 @@ export class InputManager {
 
     let jumpHeld = this.isCodeDown(b.jump);
     let jumpPressed = this.isCodeJustPressed(b.jump);
-    let catchHeld = this.isCodeDown(b.catch);
+    let releaseHeld = this.isCodeDown(b.release);
+    let releasePressed = this.isCodeJustPressed(b.release);
     let sprintHeld = this.isCodeDown(b.sprint);
 
     // 2. Controller inputs (Hardware Gamepad API — standard mapping)
@@ -235,7 +297,7 @@ export class InputManager {
         orbitYawInput += rx;
         orbitPitchInput += ry;
 
-        // A / Cross (button 0) -> Jump
+        // A / Cross (button 0) -> Universal Jump / Catch / Mantle / Bar Release (strictly rising-edge)
         const padJump = Boolean(pad.buttons[0]?.pressed);
         if (padJump) {
           this.setActiveDevice('gamepad');
@@ -244,13 +306,14 @@ export class InputManager {
         }
         this.prevPadJump = padJump;
 
-        // RT / R2 (button 7) -> Catch / Maintain Grip (hold)
-        const rtBtn = pad.buttons[7];
-        const padCatch = Boolean(rtBtn && (rtBtn.pressed || rtBtn.value > 0.25));
-        if (padCatch) {
+        // B / Circle (button 1) -> Secondary Drop / Release Ledge (strictly rising-edge)
+        const padRelease = Boolean(pad.buttons[1]?.pressed);
+        if (padRelease) {
           this.setActiveDevice('gamepad');
-          catchHeld = true;
+          releaseHeld = true;
+          if (!this.prevPadRelease) releasePressed = true;
         }
+        this.prevPadRelease = padRelease;
 
         // Left stick click (button 10) -> Sprint (hold or toggle while moving)
         const padL3 = Boolean(pad.buttons[10]?.pressed);
@@ -284,9 +347,9 @@ export class InputManager {
       moveZ /= len;
     }
 
-    const catchPressed = catchHeld && !this.prevCatchHeld;
-    const catchReleased = !catchHeld && this.prevCatchHeld;
-    this.prevCatchHeld = catchHeld;
+    // Latch edge triggers into pending flags until consumed by a fixed physics step
+    if (jumpPressed) this.pendingJumpPressed = true;
+    if (releasePressed) this.pendingReleasePressed = true;
 
     const snapshot: InputStateSnapshot = {
       moveX,
@@ -297,10 +360,9 @@ export class InputManager {
       orbitPitchInput: Math.max(-1, Math.min(1, orbitPitchInput)),
       zoomDelta: this.zoomDelta,
       jumpHeld,
-      jumpPressed,
-      catchHeld,
-      catchPressed,
-      catchReleased,
+      jumpPressed: this.pendingJumpPressed,
+      releaseHeld,
+      releasePressed: this.pendingReleasePressed,
       sprintHeld,
       activeDevice: this.activeDevice,
     };
@@ -310,6 +372,27 @@ export class InputManager {
     this.zoomDelta = 0;
     this.justPressedCodes.clear();
     return snapshot;
+  }
+
+  /**
+   * Produces a per-fixed-step input snapshot from the current frame's continuous state,
+   * transferring any latched edge triggers exactly once and clearing them.
+   */
+  consumeFixedStepInput(frameSnap: InputStateSnapshot): InputStateSnapshot {
+    const stepSnap: InputStateSnapshot = {
+      ...frameSnap,
+      jumpPressed: this.pendingJumpPressed,
+      releasePressed: this.pendingReleasePressed,
+    };
+    this.pendingJumpPressed = false;
+    this.pendingReleasePressed = false;
+    return stepSnap;
+  }
+
+  /** Convenience single-step sampler used by deterministic sim(seconds) */
+  sample(): InputStateSnapshot {
+    const frameSnap = this.sampleFrame();
+    return this.consumeFixedStepInput(frameSnap);
   }
 
   /** Poll gamepad pause even while paused so Options/Menu can close Settings */
@@ -346,13 +429,17 @@ export class InputManager {
     }
 
     if (e.code === this.settings.current.bindings.pause) {
-      this.pauseHandler?.();
+      if (!e.repeat) {
+        this.pauseHandler?.();
+      }
       return;
     }
 
     if (e.code === 'F3' && this.gameplayActive) {
       e.preventDefault();
-      this.debugToggleHandler?.();
+      if (!e.repeat) {
+        this.debugToggleHandler?.();
+      }
       return;
     }
 
@@ -360,11 +447,16 @@ export class InputManager {
 
     this.setActiveDevice('keyboard');
 
-    if (e.code === 'Space' || e.code.startsWith('Arrow')) {
+    if (
+      e.code === 'Space' ||
+      e.code === this.settings.current.bindings.jump ||
+      e.code.startsWith('Arrow')
+    ) {
       e.preventDefault();
     }
 
-    if (!this.pressedCodes.has(e.code)) {
+    // Ignore OS key-repeat for rising-edge triggers (prevents repeated jump triggers while held)
+    if (!e.repeat && !this.pressedCodes.has(e.code)) {
       this.justPressedCodes.add(e.code);
     }
     this.pressedCodes.add(e.code);
@@ -375,9 +467,9 @@ export class InputManager {
   };
 
   private readonly onMouseDown = (e: MouseEvent): void => {
+    const code = `Mouse${e.button}`;
     if (this.rebindAction) {
       e.preventDefault();
-      const code = `Mouse${e.button}`;
       const action = this.rebindAction;
       const cb = this.rebindCallback;
       this.rebindAction = null;
@@ -388,35 +480,62 @@ export class InputManager {
     }
 
     if (!this.gameplayActive) return;
-    if (e.target !== this.canvas) return;
+
+    // Only interact with canvas clicks (leave UI buttons/settings/inputs clickable)
+    if (e.target !== this.canvas && !this.isPointerLocked) return;
 
     this.setActiveDevice('keyboard');
 
-    // Optional mouse orbit: engage drag-look cleanly without forcing pointer lock
-    if (!this.platform.isTouchDevice()) {
-      this.draggingLook = true;
-      this.lastDragX = e.clientX;
-      this.lastDragY = e.clientY;
+    // Track mouse button bindings (if user bound catch/jump/etc. to LMB/RMB) without conflicting with camera
+    if (!this.pressedCodes.has(code)) {
+      this.justPressedCodes.add(code);
+    }
+    this.pressedCodes.add(code);
+
+    // Request Pointer Lock on left-click inside active gameplay canvas when unlocked
+    if (!this.isPointerLocked && e.target === this.canvas && e.button === 0) {
+      this.requestPointerLock();
     }
   };
 
-  private readonly onMouseUp = (): void => {
-    this.draggingLook = false;
+  private readonly onMouseUp = (e: MouseEvent): void => {
+    this.pressedCodes.delete(`Mouse${e.button}`);
   };
 
   private readonly onMouseMove = (e: MouseEvent): void => {
     if (!this.gameplayActive) return;
-    if (document.pointerLockElement === this.canvas) {
-      this.mouseLookX += e.movementX;
-      this.mouseLookY += e.movementY;
-    } else if (this.draggingLook) {
-      const dx = e.clientX - this.lastDragX;
-      const dy = e.clientY - this.lastDragY;
-      this.lastDragX = e.clientX;
-      this.lastDragY = e.clientY;
-      this.mouseLookX += dx;
-      this.mouseLookY += dy;
+    if (document.pointerLockElement !== this.canvas) return;
+
+    // Discard first locked move event to prevent Chromium lock-entry delta spikes
+    if (this.ignoreNextLockedMoves > 0) {
+      this.ignoreNextLockedMoves -= 1;
+      return;
     }
+
+    // Clamp extreme single-event deltas to avoid sudden camera jumps
+    const dx = Math.max(-140, Math.min(140, e.movementX));
+    const dy = Math.max(-140, Math.min(140, e.movementY));
+    this.mouseLookX += dx;
+    this.mouseLookY += dy;
+  };
+
+  private readonly onPointerLockChange = (): void => {
+    const locked = document.pointerLockElement === this.canvas;
+    this.isPointerLocked = locked;
+    // Clear any residual look delta on lock/unlock to prevent camera jumps
+    this.mouseLookX = 0;
+    this.mouseLookY = 0;
+    if (locked) {
+      this.ignoreNextLockedMoves = 1;
+    }
+    this.events.emit('input:pointerlock_changed', locked);
+  };
+
+  private readonly onPointerLockError = (): void => {
+    this.isPointerLocked = false;
+    this.mouseLookX = 0;
+    this.mouseLookY = 0;
+    this.events.emit('input:pointerlock_changed', false);
   };
 
   private readonly onWheel = (e: WheelEvent): void => {
@@ -433,8 +552,12 @@ export class InputManager {
   private readonly onBlur = (): void => {
     this.pressedCodes.clear();
     this.justPressedCodes.clear();
-    this.draggingLook = false;
-    this.prevCatchHeld = false;
+    this.pendingJumpPressed = false;
+    this.pendingReleasePressed = false;
+    this.mouseLookX = 0;
+    this.mouseLookY = 0;
+    this.prevPadJump = false;
+    this.prevPadRelease = false;
   };
 
   private bindListeners(): void {
@@ -446,9 +569,12 @@ export class InputManager {
     window.addEventListener('wheel', this.onWheel, { passive: true });
     window.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('blur', this.onBlur);
+    document.addEventListener('pointerlockchange', this.onPointerLockChange);
+    document.addEventListener('pointerlockerror', this.onPointerLockError);
   }
 
   dispose(): void {
+    this.exitPointerLock();
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousedown', this.onMouseDown);
@@ -457,6 +583,8 @@ export class InputManager {
     window.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('blur', this.onBlur);
+    document.removeEventListener('pointerlockchange', this.onPointerLockChange);
+    document.removeEventListener('pointerlockerror', this.onPointerLockError);
     this.platform.setTouchControls(null);
   }
 }

@@ -19,6 +19,8 @@ export class ThirdPersonCamera {
   private currentFov = 60;
   private fallPullout = 0;
   private landImpulseY = 0;
+  private microVibration = 0;
+  private vibrationPhase = 0;
 
   private readonly pivotPos = new THREE.Vector3(0, 1.48, 0);
   private readonly smoothedPivot = new THREE.Vector3(0, 1.48, 0);
@@ -61,6 +63,10 @@ export class ThirdPersonCamera {
   triggerLandingFeedback(impactSpeed: number): void {
     const strength = THREE.MathUtils.clamp((impactSpeed - 4.5) / 14, 0, 1);
     this.landImpulseY = Math.max(this.landImpulseY, strength * 0.22);
+  }
+
+  triggerMicroVibration(intensity: number): void {
+    this.microVibration = Math.max(this.microVibration, THREE.MathUtils.clamp(intensity, 0, 1) * 0.022);
   }
 
   snapToTarget(playerPos: THREE.Vector3): void {
@@ -137,18 +143,26 @@ export class ThirdPersonCamera {
     // Decay subtle landing dip
     this.landImpulseY = THREE.MathUtils.lerp(this.landImpulseY, 0, 1 - Math.exp(-9.5 * dt));
 
-    // 5. Follow pivot with user-configurable smoothing + subtle swing velocity lead
-    const pivotYOffset = state === 'HANGING' || state === 'SWINGING' || state === 'CATCHING' ? 1.58 : 1.46;
-    const leadScale = state === 'SWINGING' ? 0.09 : 0.025;
+    // 5. Follow pivot with user-configurable smoothing + subtle swing velocity lead & fall look-ahead
+    const pivotYOffset =
+      state === 'HANGING' || state === 'SWINGING' || state === 'CATCHING' || state === 'LEDGE_HANG'
+        ? 1.58
+        : state === 'MANTLING'
+          ? 1.48
+          : 1.46;
+    const fallLookAheadY = isMajorFall
+      ? THREE.MathUtils.clamp((playerVel.y + 9.0) * 0.045, -0.42, 0)
+      : 0;
+    const leadScale = state === 'SWINGING' ? 0.085 : state === 'MANTLING' ? 0.01 : 0.025;
     this.pivotPos.set(
       playerPos.x + THREE.MathUtils.clamp(playerVel.x * leadScale, -0.55, 0.55),
-      playerPos.y + pivotYOffset - this.landImpulseY,
+      playerPos.y + pivotYOffset + fallLookAheadY - this.landImpulseY,
       playerPos.z + THREE.MathUtils.clamp(playerVel.z * leadScale, -0.55, 0.55),
     );
 
     // Higher smoothing value = smoother / slightly softer follow; lower = tighter
     const followRateXZ = THREE.MathUtils.lerp(22, 9.5, this.smoothing);
-    const followRateY = isMajorFall ? 15 : THREE.MathUtils.lerp(18, 8.0, this.smoothing);
+    const followRateY = isMajorFall ? 14 : THREE.MathUtils.lerp(18, 8.0, this.smoothing);
     this.smoothedPivot.x = THREE.MathUtils.lerp(
       this.smoothedPivot.x,
       this.pivotPos.x,
@@ -176,7 +190,7 @@ export class ThirdPersonCamera {
     if (idealDist > 0.01) {
       const centerHit = this.physics.raycast(this.smoothedPivot, this.rayDir, idealDist + 0.3, true);
       if (centerHit) {
-        safeDist = Math.min(safeDist, Math.max(1.2, centerHit.distance - 0.36));
+        safeDist = Math.min(safeDist, Math.max(1.25, centerHit.distance - 0.36));
       }
 
       // Secondary upper offset ray to avoid clipping into overhead beams when hanging/swinging
@@ -187,8 +201,8 @@ export class ThirdPersonCamera {
       }
     }
 
-    // Pull in immediately on wall/beam collision, ease out smoothly when space opens
-    const distRate = safeDist < this.currentDistance ? 26 : 7.0;
+    // Pull in smoothly on wall/beam collision (no jarring single-frame jolts), ease out smoothly when clear
+    const distRate = safeDist < this.currentDistance ? 18 : 6.0;
     this.currentDistance = THREE.MathUtils.lerp(
       this.currentDistance,
       safeDist,
@@ -200,6 +214,16 @@ export class ThirdPersonCamera {
     // Keep camera above ground floor
     if (this.currentCamPos.y < 0.35) {
       this.currentCamPos.y = 0.35;
+    }
+
+    // Apply subtle environmental structural micro-vibration (never disorienting)
+    if (this.microVibration > 0.0005) {
+      this.vibrationPhase += dt * 48.0;
+      this.currentCamPos.x += Math.sin(this.vibrationPhase) * this.microVibration;
+      this.currentCamPos.y += Math.cos(this.vibrationPhase * 1.3) * this.microVibration * 0.7;
+      this.microVibration *= Math.exp(-3.6 * dt);
+    } else {
+      this.microVibration = 0;
     }
 
     this.camera.position.copy(this.currentCamPos);

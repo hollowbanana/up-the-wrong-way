@@ -8,8 +8,8 @@ import type {
   PersistedSettings,
 } from '../types';
 
-const STORAGE_KEY = 'up_the_wrong_way_settings_v2';
-const CURRENT_SCHEMA_VERSION = 2;
+const STORAGE_KEY = 'up_the_wrong_way_settings_v3';
+const CURRENT_SCHEMA_VERSION = 3;
 
 export const GRAPHICS_PRESETS: Record<GraphicsPreset, GraphicsSettings> = {
   ultra: {
@@ -56,7 +56,7 @@ export const DEFAULT_BINDINGS: KeyBindingMap = {
   moveLeft: 'KeyA',
   moveRight: 'KeyD',
   jump: 'Space',
-  catch: 'KeyE',
+  release: 'KeyE',
   sprint: 'ShiftLeft',
   camLeft: 'ArrowLeft',
   camRight: 'ArrowRight',

@@ -1,12 +1,15 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import type { SurfaceType } from '../types';
+import type { CatchKind, SurfaceType } from '../types';
 
 export interface ColliderMetadata {
   surface: SurfaceType;
   climbable: boolean;
   narrow?: boolean;
   label?: string;
+  catchKind?: CatchKind;
+  movingPlatformId?: string;
+  unstableId?: string;
 }
 
 export interface PhysicsRaycastHit {
@@ -52,6 +55,56 @@ export class PhysicsWorld {
     const col = this.world.createCollider(colDesc, rb);
     this.colliderMeta.set(col.handle, metadata);
     return col;
+  }
+
+  createKinematicBox(
+    center: { x: number; y: number; z: number },
+    halfExtents: { x: number; y: number; z: number },
+    metadata: ColliderMetadata,
+    rotationEuler?: { x: number; y: number; z: number },
+  ): { body: RAPIER.RigidBody; collider: RAPIER.Collider } {
+    const rbDesc = RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(
+      center.x,
+      center.y,
+      center.z,
+    );
+    if (rotationEuler) {
+      const q = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(rotationEuler.x, rotationEuler.y, rotationEuler.z),
+      );
+      rbDesc.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
+    }
+    const body = this.world.createRigidBody(rbDesc);
+    const colDesc = RAPIER.ColliderDesc.cuboid(halfExtents.x, halfExtents.y, halfExtents.z);
+    const collider = this.world.createCollider(colDesc, body);
+    this.colliderMeta.set(collider.handle, metadata);
+    return { body, collider };
+  }
+
+  createDynamicBox(
+    center: { x: number; y: number; z: number },
+    halfExtents: { x: number; y: number; z: number },
+    metadata: ColliderMetadata,
+    options?: {
+      density?: number;
+      friction?: number;
+      restitution?: number;
+      linearDamping?: number;
+      angularDamping?: number;
+    },
+  ): { body: RAPIER.RigidBody; collider: RAPIER.Collider } {
+    const rbDesc = RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(center.x, center.y, center.z)
+      .setLinearDamping(options?.linearDamping ?? 2.2)
+      .setAngularDamping(options?.angularDamping ?? 2.8);
+    const body = this.world.createRigidBody(rbDesc);
+    const colDesc = RAPIER.ColliderDesc.cuboid(halfExtents.x, halfExtents.y, halfExtents.z)
+      .setDensity(options?.density ?? 0.55)
+      .setFriction(options?.friction ?? 0.78)
+      .setRestitution(options?.restitution ?? 0.08);
+    const collider = this.world.createCollider(colDesc, body);
+    this.colliderMeta.set(collider.handle, metadata);
+    return { body, collider };
   }
 
   createPlayerControllerBody(spawn: { x: number; y: number; z: number }): {
