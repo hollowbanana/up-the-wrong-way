@@ -41,7 +41,7 @@ export type InputAction =
   | 'moveLeft'
   | 'moveRight'
   | 'jump'
-  | 'catch'
+  | 'release'
   | 'sprint'
   | 'camLeft'
   | 'camRight'
@@ -80,7 +80,7 @@ export interface RegionDefinition {
   skyHorizon: string;
 }
 
-export type SurfaceType = 'concrete' | 'rusted_steel' | 'wood' | 'hazard';
+export type SurfaceType = 'concrete' | 'rusted_steel' | 'wood' | 'hazard' | 'shingles';
 
 export type MovementState =
   | 'IDLE'
@@ -92,6 +92,8 @@ export type MovementState =
   | 'CATCHING'
   | 'HANGING'
   | 'SWINGING'
+  | 'LEDGE_HANG'
+  | 'MANTLING'
   | 'RELEASING'
   | 'LANDING'
   | 'SLIPPING'
@@ -100,10 +102,22 @@ export type MovementState =
 
 export type CatchKind = 'auto' | 'precision';
 export type CatchShape = 'bar' | 'ledge';
+export type CatchInteractionType = 'OVERHEAD_SWING' | 'LEDGE';
+
+export type LedgeCategory =
+  | 'concrete_ledge'
+  | 'metal_railing'
+  | 'wooden_platform'
+  | 'pipe_beam'
+  | 'narrow_platform'
+  | 'irregular_edge'
+  | 'obstructed_ledge'
+  | 'overhead_bar';
 
 export interface CatchSurface {
   id: string;
   kind: CatchKind;
+  interactionType: CatchInteractionType;
   shape: CatchShape;
   start: THREE.Vector3;
   end: THREE.Vector3;
@@ -112,6 +126,14 @@ export interface CatchSurface {
   reachRadius: number;
   label: string;
   colliderHandle?: number;
+  /** Whether sufficient clear standing space exists above the edge to auto-climb */
+  canClimb?: boolean;
+  /** Measured standable depth inward from the ledge edge in meters */
+  topDepth?: number;
+  /** True when discovered automatically from world geometry rather than manually registered */
+  autoDetected?: boolean;
+  /** Semantic category of the detected surface/ledge */
+  ledgeCategory?: LedgeCategory;
 }
 
 export interface CatchCandidate {
@@ -121,7 +143,56 @@ export interface CatchCandidate {
   alignment: number;
 }
 
-export type TestAreaId = 'A' | 'B' | 'C' | 'D' | 'E' | 'SUMMIT';
+export interface CatchDiagnostics {
+  nearestLabel: string;
+  nearestKind: 'none' | CatchKind;
+  nearestInteractionType: 'NONE' | CatchInteractionType;
+  targetActive: boolean;
+  handToTargetDist: number;
+  eligible: boolean;
+  freshPressDetected: boolean;
+  rejectionReason: string;
+}
+
+export type FrustrationTier = 'DETERMINED' | 'ANNOYED' | 'EXASPERATED' | 'FUMING';
+
+export type TestAreaId =
+  | 'A'
+  | 'B'
+  | 'C'
+  | 'D'
+  | 'E'
+  | 'SUMMIT'
+  | 'D_A'
+  | 'D_B'
+  | 'D_C'
+  | 'D_D'
+  | 'D_E'
+  | 'D_SUMMIT'
+  | 'M_A'
+  | 'M_B'
+  | 'M_C'
+  | 'M_D'
+  | 'M_E'
+  | 'M_SUMMIT'
+  | 'WN_A'
+  | 'WN_B'
+  | 'WN_C'
+  | 'WN_D'
+  | 'WN_E'
+  | 'WN_SUMMIT'
+  | 'AE_A'
+  | 'AE_B'
+  | 'AE_C'
+  | 'AE_D'
+  | 'AE_E'
+  | 'AE_SUMMIT'
+  | 'TT_A'
+  | 'TT_B'
+  | 'TT_C'
+  | 'TT_D'
+  | 'TT_E'
+  | 'TT_SUMMIT';
 
 export interface PlayerSnapshot {
   x: number;
@@ -138,6 +209,12 @@ export interface PlayerSnapshot {
   catching: boolean;
   hanging: boolean;
   swinging: boolean;
+  mantling: boolean;
+  mantlePhase: number;
+  ledgeCanClimb: boolean;
+  autoDetectedLedge: boolean;
+  coyoteTimeRemaining: number;
+  jumpBufferRemaining: number;
   slipping: boolean;
   recovering: boolean;
   narrowSurface: boolean;
@@ -145,13 +222,37 @@ export interface PlayerSnapshot {
   peakAltitude: number;
   falls: number;
   surfaceType: SurfaceType;
+  activeInteractionType: 'NONE' | CatchInteractionType;
   catchableKind: 'none' | CatchKind;
+  catchableInteractionType: 'NONE' | CatchInteractionType;
   catchableLabel: string;
+  catchableCanClimb: boolean;
+  catchableCategory: string;
+  catchDiagnostics: CatchDiagnostics;
   swingAngle: number;
   swingSpeed: number;
   leanForward: number;
   leanSide: number;
   activeDevice: InputDeviceType;
+  interactPrompt: string | null;
+  onMovingPlatform: string | null;
+  hazardWarning: string | null;
+  frustrationLevel: number;
+  frustrationTier: FrustrationTier;
+}
+
+export interface EnvironmentStatus {
+  movingPlatformCount: number;
+  unstableStructureCount: number;
+  switchCount: number;
+  dynamicPropCount: number;
+  hangingPropCount: number;
+  hazardCount: number;
+  hoistPowered: boolean;
+  hoistFloor: 'yard' | 'b5';
+  winchBrakeActive: boolean;
+  counterweightPhase: string;
+  activeHazards: string[];
 }
 
 export interface GameHandle {
@@ -163,7 +264,12 @@ export interface GameHandle {
     regionName: string;
     graphicsPreset: GraphicsPreset;
     debugOverlay: boolean;
+    elapsedTime: number;
+    completed: boolean;
+    completionTime: number | null;
+    progressPercent: number;
     player: PlayerSnapshot;
+    environment?: EnvironmentStatus;
   };
   sim(seconds: number): void;
   pause(): void;
@@ -172,6 +278,10 @@ export interface GameHandle {
   teleportTo(x: number, y: number, z: number): void;
   teleportToArea(area: TestAreaId): void;
   setDebugOverlay(enabled: boolean): void;
+  setJumpConfig(config: { coyoteTime?: number; jumpBufferTime?: number }): void;
+  triggerInteract?(): boolean;
+  triggerTopEnding?(): boolean;
+  resetRun?(): void;
 }
 
 declare global {

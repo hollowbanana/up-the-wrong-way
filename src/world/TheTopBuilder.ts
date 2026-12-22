@@ -239,6 +239,7 @@ export class TheTopBuilder {
     surface: SurfaceType,
     mat: THREE.MeshStandardMaterial,
     options?: {
+      narrow?: boolean;
       withPedestalColumn?: number;
       withBronzeTrim?: boolean;
       withTrimLedge?: 'north' | 'south' | 'east' | 'west';
@@ -254,7 +255,7 @@ export class TheTopBuilder {
     this.physics.createStaticBox(
       { x: pos[0], y: pos[1], z: pos[2] },
       { x: size[0] * 0.5, y: size[1] * 0.5, z: size[2] * 0.5 },
-      { surface, climbable: true, label },
+      { surface, climbable: true, narrow: options?.narrow, label },
     );
 
     const topY = pos[1] + size[1] * 0.5;
@@ -564,84 +565,91 @@ export class TheTopBuilder {
     signA.rotation.y = 0.45;
     this.root.add(signA);
 
-    // TTA2: Ceremonial Stone Step 1 (North -Z, gap 1.4m, top = 555.5m, dy = +2.10m mantle)
-    this.addPlatformBox([-3.4, 555.1, -732.6], [6.4, 0.8, 4.8], 'Threshold Step TTA2', 'concrete', this.mats.sanctumStone, {
+    // TTA2: Ceremonial Stone Step 1 (North -Z, gap 1.6m, top = 555.5m, dy = +2.10m mantle)
+    this.addPlatformBox([-3.4, 555.1, -732.6], [4.6, 0.8, 4.0], 'Threshold Step TTA2', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 20,
       withBronzeTrim: true,
       withTrimLedge: 'south',
     });
 
-    // TTA3: Ceremonial Stone Step 2 (North -Z, gap 1.4m, top = 557.6m, dy = +2.10m mantle)
-    this.addPlatformBox([-3.4, 557.2, -738.8], [5.8, 0.8, 4.8], 'Threshold Step TTA3', 'concrete', this.mats.sanctumStone, {
-      withPedestalColumn: 22,
-      withTrimLedge: 'south',
+    // TTA3: Narrow Bronze-Inlaid Spine Ridge (replaces repetitive double-box mantle TTA2->TTA3!)
+    this.addPlatformBox([-3.4, 556.3, -737.6], [0.48, 0.4, 5.2], 'Threshold Bronze Spine TTA3', 'rusted_steel', this.mats.tarnishedBronze, {
+      narrow: true,
     });
 
-    // TTA4: Bronze-Inlaid Threshold Terrace (East +X, gap 1.6m, top = 558.7m, dy = +1.10m jump)
-    this.addPlatformBox([3.8, 558.3, -738.8], [5.4, 0.8, 5.0], 'Threshold Terrace TTA4', 'concrete', this.mats.sanctumStonePale, {
+    // TTA4: Bronze-Inlaid Threshold Terrace (East +X, top = 558.7m, dy = +2.2m mantle from narrow spine!)
+    this.addPlatformBox([1.6, 558.3, -738.8], [4.2, 0.8, 4.0], 'Threshold Terrace TTA4', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 18,
       withBronzeTrim: true,
       withTrimLedge: 'west',
     });
-    this.addVisitorCairn([5.6, 558.7, -740.4], false);
+    this.addVisitorCairn([3.0, 558.7, -740.0], false);
 
-    // TTA5: Narrow Bronze Causeway Beam heading North (-Z)
-    this.addPlatformBox([3.8, 558.8, -744.7], [0.6, 0.4, 6.8], 'Threshold Bronze Beam TTA5', 'rusted_steel', this.mats.tarnishedBronze);
+    // TTA5: Narrow Bronze Causeway Beam heading North (-Z, narrow: true, shifted to align with TTA4/TTA6!)
+    this.addPlatformBox([3.8, 558.8, -744.7], [0.48, 0.4, 7.2], 'Threshold Bronze Beam TTA5', 'rusted_steel', this.mats.tarnishedBronze, {
+      narrow: true,
+    });
 
     // TTA6: Monumental Landing Platform (North -Z, top = 561.1m, dy = +2.10m mantle)
-    this.addPlatformBox([3.8, 560.7, -750.5], [5.4, 0.8, 4.8], 'Threshold Landing TTA6', 'concrete', this.mats.sanctumStone, {
+    this.addPlatformBox([3.8, 560.7, -750.5], [4.4, 0.8, 4.2], 'Threshold Landing TTA6', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 24,
       withTrimLedge: 'south',
     });
-    this.addQuietBanner([6.0, 561.1, -752.2], 3.4);
+    this.addQuietBanner([5.6, 561.1, -752.0], 3.4);
 
     // TTA7 -> TTA8: Twin Overhead Bars heading West (-X) across the Threshold Chasm
-    this.addOverheadBar([-1.1, 563.9, -752.3], [-1.1, 563.9, -748.7], 'auto', 'Threshold Span Bar TTA7');
-    this.addOverheadBar([-5.3, 565.3, -752.3], [-5.3, 565.3, -748.7], 'precision', 'Threshold Precision Bar TTA8');
+    this.addOverheadBar([-1.1, 564.3, -752.3], [-1.1, 564.3, -748.7], 'auto', 'Threshold Span Bar TTA7');
+    this.addOverheadBar([-5.3, 566.0, -752.3], [-5.3, 566.0, -748.7], 'precision', 'Threshold Precision Bar TTA8');
+
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower bronze recovery bar beneath TTA7-TTA8
+    this.addOverheadBar([-3.2, 561.2, -752.2], [-3.2, 561.2, -748.8], 'auto', 'Lower Threshold Recovery Bar REC-TTA');
 
     // TTA9: Western Threshold Sanctuary (top = 566.2m)
-    this.addPlatformBox([-10.8, 565.8, -750.5], [5.8, 0.8, 5.4], 'Western Threshold Pad TTA9', 'concrete', this.mats.sanctumStonePale, {
+    this.addPlatformBox([-10.8, 565.8, -750.5], [5.2, 0.8, 4.8], 'Western Threshold Pad TTA9', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 26,
       withBronzeTrim: true,
       withTrimLedge: 'east',
     });
-    this.addMonumentalPylon([-13.2, 566.2, -752.6], 1.1, 8.2, true);
+    this.addMonumentalPylon([-12.9, 566.2, -752.4], 1.1, 8.2, true);
 
-    // TTA10: Ascending Monolith Block 1 (North -Z, top = 568.3m, dy = +2.10m mantle)
-    this.addPlatformBox([-10.8, 567.9, -757.0], [5.0, 0.8, 4.6], 'Threshold Monolith TTA10', 'concrete', this.mats.sanctumStone, {
+    // TTA10: Ascending Monolith Block 1 (North -Z, compact 3.8m, top = 568.3m, dy = +2.10m mantle)
+    this.addPlatformBox([-10.8, 567.9, -757.0], [3.8, 0.8, 3.8], 'Threshold Monolith TTA10', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 22,
       withTrimLedge: 'south',
     });
 
-    // TTA11: Ascending Monolith Block 2 (North -Z, top = 570.4m, dy = +2.10m mantle)
-    this.addPlatformBox([-10.8, 570.0, -763.0], [5.0, 0.8, 4.6], 'Threshold Monolith TTA11', 'concrete', this.mats.sanctumStone, {
+    // PHASE 8.2 COMBINATION (replaces repetitive double-box mantle TTA10->TTA11!):
+    // Precision bar vault heading North -> compact bronze plinth -> momentum jump East to TTA12!
+    this.addOverheadBar([-12.4, 571.6, -761.0], [-9.2, 571.6, -761.0], 'precision', 'Threshold Vault Bar TTA11-BAR');
+    this.addPlatformBox([-8.8, 570.0, -764.6], [2.8, 0.8, 2.8], 'Threshold Bronze Plinth TTA11b', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 24,
+      withBronzeTrim: true,
       withTrimLedge: 'south',
     });
 
-    // TTA12: Fractured Lintel Momentum Jump East (+X, gap 2.3m, top = 571.4m, dy = +1.0m jump)
-    this.addPlatformBox([-3.4, 571.0, -763.0], [5.2, 0.8, 4.8], 'Fractured Lintel TTA12', 'concrete', this.mats.sanctumStonePale, {
+    // TTA12: Fractured Lintel Momentum Jump East (+X, compact 4.0m, top = 571.4m, dy = +1.0m jump)
+    this.addPlatformBox([-3.4, 571.0, -763.0], [4.0, 0.8, 4.0], 'Fractured Lintel TTA12', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 20,
       withBronzeTrim: true,
       withTrimLedge: 'west',
     });
 
     // TTA13 -> TTA14: Overhead Bars heading North (-Z) toward Forgotten Summit
-    this.addOverheadBar([-5.2, 574.2, -767.6], [-1.6, 574.2, -767.6], 'auto', 'Upper Threshold Bar TTA13');
-    this.addOverheadBar([-5.2, 575.7, -771.8], [-1.6, 575.7, -771.8], 'precision', 'Summit Gate Bar TTA14');
+    this.addOverheadBar([-5.2, 574.6, -767.6], [-1.6, 574.6, -767.6], 'auto', 'Upper Threshold Bar TTA13');
+    this.addOverheadBar([-5.2, 576.4, -771.8], [-1.6, 576.4, -771.8], 'precision', 'Summit Gate Bar TTA14');
 
     // TTA15: Threshold Upper Landing (top = 576.6m)
-    this.addPlatformBox([-3.4, 576.2, -777.0], [5.8, 0.8, 5.0], 'Threshold Upper Landing TTA15', 'concrete', this.mats.sanctumStone, {
+    this.addPlatformBox([-3.4, 576.2, -777.0], [5.0, 0.8, 4.6], 'Threshold Upper Landing TTA15', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 24,
       withTrimLedge: 'south',
     });
 
     // TTA16 -> TTA17: Final Mantle Steps up to Forgotten Summit Plaza (578.7m -> 580.8m)
-    this.addPlatformBox([2.4, 578.3, -777.0], [4.6, 0.8, 4.6], 'Threshold Riser TTA16', 'concrete', this.mats.sanctumStone, {
+    this.addPlatformBox([2.4, 578.3, -777.0], [3.8, 0.8, 3.8], 'Threshold Riser TTA16', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 18,
       withTrimLedge: 'west',
     });
-    this.addPlatformBox([2.4, 580.4, -771.0], [4.6, 0.8, 4.6], 'Threshold Riser TTA17', 'concrete', this.mats.sanctumStonePale, {
+    this.addPlatformBox([2.4, 580.4, -771.0], [3.8, 0.8, 3.8], 'Threshold Riser TTA17', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 20,
       withTrimLedge: 'north',
     });
@@ -725,21 +733,23 @@ export class TheTopBuilder {
     this.addVisitorCairn([-18.2, 583.0, -772.8], true);
 
     // TTB2: Old Observation Platform North (-Z, gap 1.4m, top = 584.9m, dy = +2.10m mantle)
-    this.addPlatformBox([-5.0, 584.5, -778.6], [5.6, 0.8, 4.8], 'Old Observation Deck TTB2', 'concrete', this.mats.sanctumStone, {
+    this.addPlatformBox([-5.0, 584.5, -778.6], [4.4, 0.8, 4.2], 'Old Observation Deck TTB2', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 24,
       withTrimLedge: 'south',
     });
 
     // Architectural remnant echoing THE WRONG NEIGHBORHOOD: weathered porch railing on east edge
-    const porchRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.95, 3.6), this.mats.reminiscenceWood);
-    porchRail.position.set(-2.35, 585.38, -778.6);
+    const porchRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.95, 3.2), this.mats.reminiscenceWood);
+    porchRail.position.set(-2.95, 585.38, -778.6);
     this.root.add(porchRail);
 
-    // TTB3: Weathered Climbing Catwalk North (-Z)
-    this.addPlatformBox([-5.0, 585.1, -784.4], [0.62, 0.4, 6.6], 'Forgotten Catwalk TTB3', 'rusted_steel', this.mats.reminiscenceSteel);
+    // TTB3: Weathered Climbing Catwalk North (-Z, narrow: true!)
+    this.addPlatformBox([-5.0, 585.1, -784.4], [0.48, 0.4, 7.0], 'Forgotten Catwalk TTB3', 'rusted_steel', this.mats.reminiscenceSteel, {
+      narrow: true,
+    });
 
     // TTB4: Complex West Bastion (North -Z, top = 587.4m, dy = +2.10m mantle)
-    this.addPlatformBox([-5.0, 587.0, -790.2], [5.6, 0.8, 4.8], 'Complex West Bastion TTB4', 'concrete', this.mats.sanctumStonePale, {
+    this.addPlatformBox([-5.0, 587.0, -790.2], [4.8, 0.8, 4.4], 'Complex West Bastion TTB4', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 26,
       withBronzeTrim: true,
       withTrimLedge: 'south',
@@ -749,7 +759,7 @@ export class TheTopBuilder {
       new THREE.BoxGeometry(0.35, 5.2, 0.35),
       this.sharedMats.craneYellow,
     );
-    girderRemnant.position.set(-7.2, 589.6, -791.8);
+    girderRemnant.position.set(-6.9, 589.6, -791.6);
     girderRemnant.rotation.z = -0.18;
     this.root.add(girderRemnant);
 
@@ -760,49 +770,64 @@ export class TheTopBuilder {
     this.root.add(ttb5Beam);
 
     // TTB6: Eastern Complex Deck (East +X past TTB5, top = 590.5m, dy = +2.05m mantle)
-    this.addPlatformBox([7.8, 590.1, -790.2], [5.6, 0.8, 5.2], 'Eastern Complex Deck TTB6', 'concrete', this.mats.sanctumStone, {
+    this.addPlatformBox([7.8, 590.1, -790.2], [4.8, 0.8, 4.6], 'Eastern Complex Deck TTB6', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 28,
       withTrimLedge: 'west',
     });
     // Architectural remnant echoing THE DISCARDED: corrugated metal wall panel on north edge
-    const scrapPanel = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.2, 0.16), this.sharedMats.rusted_steel);
-    scrapPanel.position.set(7.8, 591.6, -792.65);
+    const scrapPanel = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 0.16), this.sharedMats.rusted_steel);
+    scrapPanel.position.set(7.8, 591.6, -792.35);
     this.root.add(scrapPanel);
 
-    // TTB7: North Complex Balcony (South +Z, top = 592.6m, dy = +2.10m mantle)
-    this.addPlatformBox([7.8, 592.2, -783.8], [5.0, 0.8, 4.6], 'Complex Balcony TTB7', 'concrete', this.mats.sanctumStone, {
+    // TTB7: North Complex Balcony (South +Z, compact 3.8m, top = 592.6m, dy = +2.10m mantle)
+    this.addPlatformBox([7.8, 592.2, -783.8], [3.8, 0.8, 3.8], 'Complex Balcony TTB7', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 22,
       withTrimLedge: 'north',
     });
 
     // TTB8 -> TTB9: Twin Overhead Gantry Bars heading West (-X) over the Complex Courtyard
-    this.addOverheadBar([3.1, 595.4, -785.6], [3.1, 595.4, -782.0], 'auto', 'Complex Gantry Bar TTB8');
-    this.addOverheadBar([-1.1, 596.9, -785.6], [-1.1, 596.9, -782.0], 'precision', 'Complex Precision Bar TTB9');
+    this.addOverheadBar([3.1, 595.8, -785.6], [3.1, 595.8, -782.0], 'auto', 'Complex Gantry Bar TTB8');
+    this.addOverheadBar([-1.1, 597.6, -785.6], [-1.1, 597.6, -782.0], 'precision', 'Complex Precision Bar TTB9');
 
     // TTB10: Central Observatory Tower (top = 597.8m)
-    this.addPlatformBox([-6.6, 597.4, -783.8], [5.8, 0.8, 5.4], 'Central Observatory TTB10', 'concrete', this.mats.sanctumStonePale, {
+    this.addPlatformBox([-6.6, 597.4, -783.8], [5.2, 0.8, 4.8], 'Central Observatory TTB10', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 28,
       withBronzeTrim: true,
       withTrimLedge: 'east',
     });
-    this.addMonumentalPylon([-9.0, 597.8, -786.0], 1.15, 7.6, true);
+    this.addMonumentalPylon([-8.7, 597.8, -785.8], 1.15, 7.6, true);
 
     // TTB11 is EnvironmentSystem vertical counterweight complex lift at [-6.6, 597.8..604.0, -790.2]
     const liftHeader = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.65, 1.1), this.mats.darkBronze);
     liftHeader.position.set(-6.6, 611.5, -790.2);
     this.root.add(liftHeader);
 
+    // PHASE 8.2 ALTERNATIVE ROUTE (TTB-ALT): West Observatory Precision Bypass skipping slow Counterweight Lift TTB11!
+    this.addPlatformBox([-11.6, 599.4, -786.8], [2.4, 0.8, 2.4], 'Observatory Bypass Spire TTB-ALT1', 'concrete', this.mats.sanctumStoneDark, {
+      withPedestalColumn: 20,
+      withTrimLedge: 'east',
+      trimKind: 'precision',
+    });
+    this.addOverheadBar([-13.0, 603.2, -790.8], [-10.2, 603.2, -790.8], 'precision', 'Observatory Bypass Bar TTB-ALT2');
+    this.addPlatformBox([-11.6, 603.8, -795.0], [2.4, 0.8, 2.4], 'Observatory Bypass Perch TTB-ALT3', 'concrete', this.mats.sanctumStoneDark, {
+      withPedestalColumn: 22,
+      withTrimLedge: 'south',
+      trimKind: 'precision',
+    });
+
     // TTB12: Upper Complex Terrace (North -Z from lift top 604.22m -> 606.0m, dy = +1.78m mantle)
-    this.addPlatformBox([-6.6, 605.6, -796.6], [5.6, 0.8, 5.0], 'Upper Complex Terrace TTB12', 'concrete', this.mats.sanctumStone, {
+    this.addPlatformBox([-6.6, 605.6, -796.6], [4.8, 0.8, 4.6], 'Upper Complex Terrace TTB12', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 24,
       withTrimLedge: 'south',
     });
 
-    // TTB13: Narrow Observation Beam East (+X)
-    this.addPlatformBox([-0.2, 606.2, -796.6], [6.8, 0.4, 0.56], 'Upper Complex Beam TTB13', 'rusted_steel', this.mats.tarnishedBronze);
+    // TTB13: Narrow Observation Beam East (+X, narrow: true!)
+    this.addPlatformBox([-0.2, 606.2, -796.6], [7.2, 0.4, 0.46], 'Upper Complex Beam TTB13', 'rusted_steel', this.mats.tarnishedBronze, {
+      narrow: true,
+    });
 
-    // TTB14: Complex Exit Platform (East +X, top = 608.5m, dy = +2.10m mantle)
-    this.addPlatformBox([6.0, 608.1, -796.6], [5.2, 0.8, 4.8], 'Complex Exit Deck TTB14', 'concrete', this.mats.sanctumStonePale, {
+    // TTB14: Complex Exit Platform (East +X, compact 4.0m, top = 608.5m, dy = +2.10m mantle)
+    this.addPlatformBox([6.0, 608.1, -796.6], [4.0, 0.8, 4.0], 'Complex Exit Deck TTB14', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 26,
       withTrimLedge: 'west',
     });
@@ -811,14 +836,17 @@ export class TheTopBuilder {
     this.addOverheadBar([1.3, 611.3, -798.4], [1.3, 611.3, -794.8], 'auto', 'Ascent Approach Bar TTB15');
     this.addOverheadBar([-2.9, 612.8, -798.4], [-2.9, 612.8, -794.8], 'precision', 'Ascent Gate Bar TTB16');
 
+    // PHASE 8.2 FALL-RECOVERY: Lower observatory support bar beneath TTB15-TTB16
+    this.addOverheadBar([-0.8, 608.0, -798.2], [-0.8, 608.0, -795.0], 'auto', 'Lower Observatory Recovery Bar REC-TTB');
+
     // TTB17: Pre-Ascent Terrace (top = 613.7m)
-    this.addPlatformBox([-8.4, 613.3, -796.6], [5.6, 0.8, 5.0], 'Pre-Ascent Terrace TTB17', 'concrete', this.mats.sanctumStone, {
+    this.addPlatformBox([-8.4, 613.3, -796.6], [4.8, 0.8, 4.4], 'Pre-Ascent Terrace TTB17', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 22,
       withTrimLedge: 'east',
     });
 
-    // TTB18: Final Complex Step East (+X, top = 615.6m, dy = +1.9m mantle)
-    this.addPlatformBox([-3.4, 615.2, -796.6], [4.6, 0.8, 4.6], 'Final Complex Step TTB18', 'concrete', this.mats.sanctumStone, {
+    // TTB18: Final Complex Step East (+X, compact 3.8m, top = 615.6m, dy = +1.9m mantle)
+    this.addPlatformBox([-3.4, 615.2, -796.6], [3.8, 0.8, 3.8], 'Final Complex Step TTB18', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 18,
       withTrimLedge: 'west',
     });
@@ -856,23 +884,40 @@ export class TheTopBuilder {
     signC.rotation.y = 0.62;
     this.root.add(signC);
 
-    // TTC2: Long Narrow Sky Beam heading North (-Z, 0.48m wide — demands weight & balance)
-    this.addPlatformBox([-3.4, 616.6, -811.4], [0.48, 0.4, 7.6], 'Ascent Sky Beam TTC2', 'rusted_steel', this.mats.tarnishedBronze);
+    // TTC2: Long Narrow Sky Beam heading North (-Z, 0.44m wide, narrow: true!)
+    this.addPlatformBox([-3.4, 616.6, -811.4], [0.44, 0.4, 7.6], 'Ascent Sky Beam TTC2', 'rusted_steel', this.mats.tarnishedBronze, {
+      narrow: true,
+    });
 
-    // TTC3: Momentum Leap Pillar (North -Z, gap 2.5m from beam end -815.2 -> -817.7, top = 617.8m, dy = +1.0m jump)
-    this.addPlatformBox([-3.4, 617.4, -820.0], [4.4, 0.8, 4.6], 'Momentum Leap Pillar TTC3', 'concrete', this.mats.sanctumStone, {
+    // TTC3: Momentum Leap Pillar (North -Z, compact 3.4m, top = 617.8m, dy = +1.0m jump)
+    this.addPlatformBox([-3.4, 617.4, -820.0], [3.4, 0.8, 3.6], 'Momentum Leap Pillar TTC3', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 28,
       withTrimLedge: 'south',
     });
 
-    // TTC4: Exposed Mantle Pillar 1 (East +X, gap 1.4m, top = 619.9m, dy = +2.10m mantle)
-    this.addPlatformBox([2.4, 619.5, -820.0], [4.4, 0.8, 4.4], 'Ascent Pillar TTC4', 'concrete', this.mats.sanctumStone, {
+    // PHASE 8.2 ALTERNATIVE ROUTE (TTC-ALT): Stratosphere Express straight North from TTC3 -> TTC11!
+    // Bypasses the entire East loop (TTC4..TTC10) through the open sky corridor via precision bars & tiny needles
+    this.addOverheadBar([-4.8, 621.2, -824.0], [-2.0, 621.2, -824.0], 'precision', 'Stratosphere Express Bar TTC-ALT1');
+    this.addPlatformBox([-3.4, 622.6, -828.0], [2.2, 0.8, 2.2], 'Stratosphere Needle TTC-ALT2', 'concrete', this.mats.sanctumStoneDark, {
+      withPedestalColumn: 24,
+      withTrimLedge: 'south',
+      trimKind: 'precision',
+    });
+    this.addOverheadBar([-4.8, 626.4, -831.6], [-2.0, 626.4, -831.6], 'precision', 'Stratosphere Express Bar TTC-ALT3');
+    this.addPlatformBox([-3.4, 627.5, -834.4], [2.0, 0.6, 1.8], 'Stratosphere Capstone TTC-ALT4', 'concrete', this.mats.sanctumStoneDark, {
+      withPedestalColumn: 24,
+      withTrimLedge: 'south',
+      trimKind: 'precision',
+    });
+
+    // TTC4: Exposed Mantle Pillar 1 (East +X, compact 3.2m, top = 619.9m, dy = +2.10m mantle)
+    this.addPlatformBox([2.4, 619.5, -820.0], [3.2, 0.8, 3.2], 'Ascent Pillar TTC4', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 24,
       withTrimLedge: 'west',
     });
 
-    // TTC5: Difficult Fair Momentum Jump East (+X, gap 2.8m, top = 620.6m, dy = +0.7m sprint jump)
-    this.addPlatformBox([9.6, 620.2, -820.0], [4.4, 0.8, 4.4], 'Far Sky Pillar TTC5', 'concrete', this.mats.sanctumStonePale, {
+    // TTC5: Difficult Fair Momentum Jump East (+X, compact 3.4m, top = 620.6m, dy = +0.7m sprint jump)
+    this.addPlatformBox([9.2, 620.2, -820.0], [3.4, 0.8, 3.4], 'Far Sky Pillar TTC5', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 26,
       withTrimLedge: 'west',
     });
@@ -882,28 +927,34 @@ export class TheTopBuilder {
     this.addOverheadBar([7.8, 624.8, -828.8], [11.4, 624.8, -828.8], 'auto', 'Ascent Mid-Void Bar TTC7');
     this.addOverheadBar([7.8, 626.3, -833.0], [11.4, 626.3, -833.0], 'precision', 'Ascent High Precision Bar TTC8');
 
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Precision lower catch bar beneath TTC7
+    this.addOverheadBar([8.0, 620.8, -828.8], [11.2, 620.8, -828.8], 'precision', 'Lower Ascent Recovery Bar REC-TTC1');
+
     // TTC9: High Eastern Resting Spire (top = 627.2m)
-    this.addPlatformBox([9.6, 626.8, -838.2], [5.4, 0.8, 5.0], 'High Eastern Spire TTC9', 'concrete', this.mats.sanctumStonePale, {
+    this.addPlatformBox([9.6, 626.8, -838.2], [4.6, 0.8, 4.4], 'High Eastern Spire TTC9', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 30,
       withBronzeTrim: true,
       withTrimLedge: 'south',
     });
 
-    // TTC10: Narrow Precision Beam West (-X, 0.46m wide)
-    this.addPlatformBox([3.1, 627.4, -838.2], [7.2, 0.4, 0.46], 'Razor Bronze Beam TTC10', 'rusted_steel', this.mats.tarnishedBronze);
+    // TTC10: Narrow Precision Beam West (-X, 0.42m wide, narrow: true!)
+    this.addPlatformBox([3.1, 627.4, -838.2], [7.8, 0.4, 0.42], 'Razor Bronze Beam TTC10', 'rusted_steel', this.mats.tarnishedBronze, {
+      narrow: true,
+    });
 
-    // TTC11: Central Ascent Monolith (West -X, top = 629.7m, dy = +2.10m mantle)
-    this.addPlatformBox([-3.4, 629.3, -838.2], [4.6, 0.8, 4.6], 'Central Ascent Monolith TTC11', 'concrete', this.mats.sanctumStone, {
+    // TTC11: Central Ascent Monolith (West -X, compact 3.4m, top = 629.7m, dy = +2.10m mantle)
+    this.addPlatformBox([-3.4, 629.3, -838.2], [3.4, 0.8, 3.4], 'Central Ascent Monolith TTC11', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 28,
       withTrimLedge: 'east',
     });
 
-    // TTC12 -> TTC13: Double Vertical Mantle Staircase West (-X)
-    this.addPlatformBox([-9.4, 631.4, -838.2], [4.4, 0.8, 4.4], 'Ascent Mantle Block TTC12', 'concrete', this.mats.sanctumStone, {
-      withPedestalColumn: 24,
-      withTrimLedge: 'east',
+    // PHASE 8.2 COMBINATION (replaces repetitive double vertical mantle TTC12->TTC13!):
+    // Razor Bronze Beam West -> Running Jump into Cyan Precision Bar -> Compact Monolith TTC13!
+    this.addPlatformBox([-7.2, 629.9, -838.2], [4.6, 0.4, 0.42], 'Ascent Razor Beam TTC12a', 'rusted_steel', this.mats.tarnishedBronze, {
+      narrow: true,
     });
-    this.addPlatformBox([-9.4, 633.5, -832.2], [4.4, 0.8, 4.4], 'Ascent Mantle Block TTC13', 'concrete', this.mats.sanctumStone, {
+    this.addOverheadBar([-11.0, 633.3, -835.4], [-7.8, 633.3, -835.4], 'precision', 'Ascent Precision Vault Bar TTC12-BAR');
+    this.addPlatformBox([-9.4, 633.5, -832.2], [3.4, 0.8, 3.4], 'Ascent Mantle Block TTC13', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 26,
       withTrimLedge: 'north',
     });
@@ -913,8 +964,8 @@ export class TheTopBuilder {
     ttc14Beam.position.set(-9.4, 646.0, -826.0);
     this.root.add(ttc14Beam);
 
-    // TTC15: Western Launch Spire (South +Z past TTC14, top = 637.0m, dy = +2.08m mantle)
-    this.addPlatformBox([-9.4, 636.6, -819.8], [4.8, 0.8, 4.6], 'Western Launch Spire TTC15', 'concrete', this.mats.sanctumStonePale, {
+    // TTC15: Western Launch Spire (South +Z past TTC14, compact 3.8m, top = 637.0m, dy = +2.08m mantle)
+    this.addPlatformBox([-9.4, 636.6, -819.8], [3.8, 0.8, 3.8], 'Western Launch Spire TTC15', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 30,
       withTrimLedge: 'north',
     });
@@ -924,46 +975,64 @@ export class TheTopBuilder {
     this.addOverheadBar([-0.6, 641.3, -821.6], [-0.6, 641.3, -818.0], 'precision', 'Stratosphere Precision Bar TTC17');
     this.addOverheadBar([3.6, 642.8, -821.6], [3.6, 642.8, -818.0], 'auto', 'Apex Swing Bar TTC18');
 
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Compact monolith recovery shelf beneath TTC17
+    this.addPlatformBox([-0.6, 637.0, -819.8], [2.4, 0.5, 2.2], 'Lower Gauntlet Recovery Shelf REC-TTC2', 'concrete', this.mats.sanctumStoneDark, {
+      withPedestalColumn: 14,
+      withTrimLedge: 'west',
+      trimKind: 'precision',
+    });
+
     // TTC19: Upper Gauntlet Anchor (top = 643.7m)
-    this.addPlatformBox([9.2, 643.3, -819.8], [5.4, 0.8, 5.0], 'Upper Gauntlet Anchor TTC19', 'concrete', this.mats.sanctumStonePale, {
+    this.addPlatformBox([9.2, 643.3, -819.8], [4.6, 0.8, 4.4], 'Upper Gauntlet Anchor TTC19', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 28,
       withBronzeTrim: true,
       withTrimLedge: 'west',
     });
 
-    // TTC20: Narrow Steel Traverse North (-Z, 0.48m wide)
-    this.addPlatformBox([9.2, 643.9, -825.8], [0.48, 0.4, 6.6], 'Upper Gauntlet Beam TTC20', 'rusted_steel', this.mats.tarnishedBronze);
+    // TTC20: Narrow Steel Traverse North (-Z, 0.44m wide, narrow: true!)
+    this.addPlatformBox([9.2, 643.9, -825.8], [0.44, 0.4, 7.0], 'Upper Gauntlet Beam TTC20', 'rusted_steel', this.mats.tarnishedBronze, {
+      narrow: true,
+    });
 
-    // TTC21: High North Pillar (North -Z, top = 646.2m, dy = +2.10m mantle)
-    this.addPlatformBox([9.2, 645.8, -831.6], [4.6, 0.8, 4.6], 'High North Pillar TTC21', 'concrete', this.mats.sanctumStone, {
+    // TTC21: High North Pillar (North -Z, compact 3.4m, top = 646.2m, dy = +2.10m mantle)
+    this.addPlatformBox([9.2, 645.8, -831.6], [3.4, 0.8, 3.4], 'High North Pillar TTC21', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 26,
       withTrimLedge: 'south',
     });
 
     // TTC22 -> TTC23: Final Twin Overhead Precision Bars heading West (-X)
-    this.addOverheadBar([4.6, 649.0, -833.4], [4.6, 649.0, -829.8], 'precision', 'Penultimate Bar TTC22');
-    this.addOverheadBar([0.4, 650.5, -833.4], [0.4, 650.5, -829.8], 'auto', 'Final Catch Bar TTC23');
+    this.addOverheadBar([4.6, 649.4, -833.4], [4.6, 649.4, -829.8], 'precision', 'Penultimate Bar TTC22');
+    this.addOverheadBar([0.4, 651.2, -833.4], [0.4, 651.2, -829.8], 'auto', 'Final Catch Bar TTC23');
+
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Penultimate recovery bar beneath TTC22-TTC23
+    this.addOverheadBar([2.5, 646.3, -833.2], [2.5, 646.3, -830.0], 'auto', 'Penultimate Recovery Bar REC-TTC3');
 
     // TTC24: Penultimate Landing (top = 651.4m)
-    this.addPlatformBox([-5.0, 651.0, -831.6], [5.6, 0.8, 5.0], 'Penultimate Landing TTC24', 'concrete', this.mats.sanctumStonePale, {
+    this.addPlatformBox([-5.0, 651.0, -831.6], [4.8, 0.8, 4.4], 'Penultimate Landing TTC24', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 26,
       withTrimLedge: 'east',
     });
 
-    // TTC25 -> TTC26 -> TTC27 -> TTC28: Final Ascending Monolith Staircase (5x manual mantles up to 659.8m)
-    this.addPlatformBox([-3.4, 653.1, -837.8], [5.0, 0.8, 4.6], 'Final Riser TTC25', 'concrete', this.mats.sanctumStone, {
+    // PHASE 8 FINAL EXAMINATION COMBINATION (replaces repetitive 4-box staircase TTC25-TTC28!):
+    // Manual mantle -> Precision Bar -> Narrow Bronze Sky-Beam -> Final Precision Bar -> Quiet Threshold!
+    this.addPlatformBox([-3.4, 653.1, -837.6], [3.4, 0.8, 3.4], 'Final Exam Monolith TTC25', 'concrete', this.mats.sanctumStone, {
       withPedestalColumn: 22,
       withTrimLedge: 'south',
     });
-    this.addPlatformBox([-3.4, 655.2, -843.8], [5.0, 0.8, 4.6], 'Final Riser TTC26', 'concrete', this.mats.sanctumStone, {
-      withPedestalColumn: 22,
-      withTrimLedge: 'south',
+    this.addOverheadBar([-5.0, 656.95, -841.6], [-1.8, 656.95, -841.6], 'precision', 'Final Exam Bar TTC26');
+    this.addPlatformBox([-3.4, 656.9, -846.4], [0.46, 0.4, 4.8], 'Final Exam Sky-Beam TTC26b', 'rusted_steel', this.mats.tarnishedBronze, {
+      narrow: true,
     });
-    this.addPlatformBox([-3.4, 657.3, -849.8], [5.0, 0.8, 4.6], 'Final Riser TTC27', 'concrete', this.mats.sanctumStone, {
-      withPedestalColumn: 24,
+    this.addOverheadBar([-5.0, 659.7, -851.2], [-1.8, 659.7, -851.2], 'precision', 'Quiet Gate Precision Bar TTC27');
+
+    // PHASE 8.2 FALL-RECOVERY: Compact final-exam stone recovery ledge beneath TTC26b/TTC27
+    this.addPlatformBox([-3.4, 653.8, -848.8], [2.2, 0.5, 2.0], 'Final Exam Recovery Ledge REC-TTC4', 'concrete', this.mats.sanctumStoneDark, {
+      withPedestalColumn: 14,
       withTrimLedge: 'south',
+      trimKind: 'precision',
     });
-    this.addPlatformBox([-3.4, 659.4, -855.8], [5.2, 0.8, 4.6], 'Quiet Threshold Riser TTC28', 'concrete', this.mats.sanctumStonePale, {
+
+    this.addPlatformBox([-3.4, 659.4, -855.8], [4.2, 0.8, 4.2], 'Quiet Threshold Riser TTC28', 'concrete', this.mats.sanctumStonePale, {
       withPedestalColumn: 24,
       withBronzeTrim: true,
       withTrimLedge: 'south',

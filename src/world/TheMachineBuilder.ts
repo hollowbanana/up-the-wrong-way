@@ -601,7 +601,7 @@ export class TheMachineBuilder {
     // Overhead gantry trusses supporting Section A bars & decks
     this.addOverheadBeam([-2.8, 174.5, -166.8], [26, 1.2, 2.2]);
     this.addOverheadBeam([-7.8, 180.5, -176.2], [14, 1.2, 2.2]);
-    this.addOverheadBeam([6.3, 184.0, -181.2], [14, 1.2, 4.4]);
+    this.addOverheadBeam([6.3, 185.5, -181.2], [14, 0.9, 1.4]);
 
     // MA1: Heavy Steel Intake Bridge flush with DE8 North edge (z = -147.4, top = 156.5m)
     this.addMachineDeck([-2.8, 156.25, -151.4], [4.6, 0.5, 8.2], 'Intake Bridge MA1', {
@@ -672,8 +672,8 @@ export class TheMachineBuilder {
 
     // MA4: Intake Amber Swing Bar heading North (-Z)
     this.addOverheadBar(
-      [0.4, 163.4, -166.8],
-      [4.4, 163.4, -166.8],
+      [0.4, 163.9, -166.8],
+      [4.4, 163.9, -166.8],
       'auto',
       'Intake Swing Bar MA4',
       174.5,
@@ -723,10 +723,19 @@ export class TheMachineBuilder {
 
     // MA8: Intake Cyan Precision Bar heading North (-Z)
     this.addOverheadBar(
-      [-9.6, 169.1, -176.2],
-      [-6.0, 169.1, -176.2],
+      [-9.6, 169.6, -176.2],
+      [-6.0, 169.6, -176.2],
       'precision',
       'Intake Precision Bar MA8',
+      180.5,
+    );
+
+    // PHASE 8.2 FALL-RECOVERY: Lower industrial support bar beneath MA8
+    this.addOverheadBar(
+      [-9.4, 165.4, -176.2],
+      [-6.2, 165.4, -176.2],
+      'auto',
+      'Lower Intake Support Bar REC-MA',
       180.5,
     );
 
@@ -740,23 +749,26 @@ export class TheMachineBuilder {
     this.addLedgeVisualTrim([-10.1, 169.81, -178.78], [-5.5, 169.81, -178.78], 'auto');
     this.addMaintenanceLamp([-9.8, 169.8, -183.0], 0.7, true);
 
-    // MA10a & MA10b: Twin Vertical Bulkhead Ledge-Mantle Steps heading East (+X)
-    this.addMachineDeck([-2.6, 171.75, -181.2], [4.0, 0.5, 4.0], 'Intake Step MA10a', {
+    // PHASE 8.2 VARIED COMBINATION (replaces repetitive twin bulkhead mantle boxes MA10a/MA10b!):
+    // Compact mantle perch MA10a -> Cyan Precision Bar MA10b -> Amber Launch Bar MA11!
+    this.addMachineDeck([-2.6, 171.75, -181.2], [3.2, 0.5, 3.0], 'Intake Mantle Perch MA10a', {
       mat: this.mats.catwalkGrate,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([-4.62, 172.01, -183.0], [-4.62, 172.01, -179.4], 'auto');
+    this.addLedgeVisualTrim([-4.22, 172.01, -182.5], [-4.22, 172.01, -179.9], 'auto');
 
-    this.addMachineDeck([2.2, 173.95, -181.2], [4.0, 0.5, 4.0], 'Intake Step MA10b', {
-      mat: this.mats.oxidizedCopper,
-      accentYellow: true,
-    });
-    this.addLedgeVisualTrim([0.18, 174.21, -183.0], [0.18, 174.21, -179.4], 'auto');
-
-    // MA11: Amber Swing Bar into Processing Floor (+X)
     this.addOverheadBar(
-      [6.3, 177.0, -183.0],
-      [6.3, 177.0, -179.4],
+      [1.8, 175.4, -182.8],
+      [1.8, 175.4, -179.6],
+      'precision',
+      'Intake Momentum Bar MA10b',
+      184.0,
+    );
+
+    // MA11: Amber Swing Bar into Processing Floor (+X, clear of MB1 underside)
+    this.addOverheadBar(
+      [6.0, 177.65, -183.0],
+      [6.0, 177.65, -179.4],
       'auto',
       'Processing Entry Bar MA11',
       184.0,
@@ -854,42 +866,51 @@ export class TheMachineBuilder {
 
     // MB6 -> MB7: Dual Overhead Bar Sequence heading South (+Z)
     this.addOverheadBar(
-      [-12.4, 186.4, -183.5],
-      [-8.4, 186.4, -183.5],
+      [-12.4, 186.7, -183.5],
+      [-8.4, 186.7, -183.5],
       'auto',
       'Processing Swing Bar MB6',
       198.0,
     );
     this.addOverheadBar(
-      [-12.2, 187.8, -179.4],
-      [-8.6, 187.8, -179.4],
+      [-12.2, 188.4, -179.4],
+      [-8.6, 188.4, -179.4],
       'precision',
       'Processing Precision Bar MB7',
       198.0,
     );
 
+    // PHASE 8 FALL-RECOVERY: Lower industrial support bar beneath MB6-MB7 swing gap
+    this.addOverheadBar(
+      [-12.2, 183.6, -181.5],
+      [-8.6, 183.6, -181.5],
+      'auto',
+      'Lower Processing Recovery Bar REC-MB',
+      198.0,
+    );
+
     // MB8: Upper Catwalk Junction (top = 188.6m)
-    this.addMachineDeck([-10.4, 188.35, -174.4], [5.0, 0.5, 4.8], 'Upper Catwalk Junction MB8', {
+    this.addMachineDeck([-10.4, 188.35, -174.4], [4.6, 0.5, 4.4], 'Upper Catwalk Junction MB8', {
       mat: this.mats.catwalkGrate,
       ceilingY: 203.0,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([-12.6, 188.61, -176.82], [-8.2, 188.61, -176.82], 'auto');
-    this.addMaintenanceLamp([-12.3, 188.6, -172.6], 0.6, false);
+    this.addLedgeVisualTrim([-12.4, 188.61, -176.62], [-8.4, 188.61, -176.62], 'auto');
+    this.addMaintenanceLamp([-12.1, 188.6, -172.8], 0.6, false);
 
-    // MB9: Narrow Steel Balance Beam heading East (+X, width 0.44m, flush with MB8 east edge -7.9)
-    this.addBlock([-4.8, 188.46, -174.4], [6.2, 0.28, 0.44], 'rusted_steel', {
+    // MB9: Narrow Steel Balance Beam heading East (+X, width 0.42m, flush with MB8 east edge -8.1)
+    this.addBlock([-4.9, 188.46, -174.4], [6.4, 0.28, 0.42], 'rusted_steel', {
       narrow: true,
       label: 'Generator Balance Beam MB9',
       matOverride: this.mats.charcoalSteel,
     });
 
     // MB10: Generator #2 Crown Platform (top = 190.8m, dy = +2.2m mantle from MB9)
-    this.addMachineDeck([0.8, 190.55, -174.4], [4.6, 0.5, 4.6], 'Generator 2 Crown MB10', {
+    this.addMachineDeck([0.8, 190.55, -174.4], [4.2, 0.5, 4.2], 'Generator 2 Crown MB10', {
       mat: this.mats.oxidizedCopper,
       accentBlue: true,
     });
-    this.addLedgeVisualTrim([-1.52, 190.81, -176.4], [-1.52, 190.81, -172.4], 'auto');
+    this.addLedgeVisualTrim([-1.32, 190.81, -176.2], [-1.32, 190.81, -172.6], 'auto');
 
     // Generator #2 drum visibly mounted beneath MB10
     const gen2 = new THREE.Mesh(
@@ -905,35 +926,35 @@ export class TheMachineBuilder {
 
     // MB12 -> MB13: Ascending Precision Bar Pair heading North (-Z)
     this.addOverheadBar(
-      [4.2, 195.6, -178.4],
-      [8.2, 195.6, -178.4],
+      [4.2, 196.0, -178.4],
+      [8.2, 196.0, -178.4],
       'auto',
       'Processing Ascent Bar MB12',
       204.5,
     );
     this.addOverheadBar(
-      [4.4, 197.1, -182.5],
-      [8.0, 197.1, -182.5],
+      [4.4, 197.8, -182.5],
+      [8.0, 197.8, -182.5],
       'precision',
       'Processing Precision Bar MB13',
       204.5,
     );
 
     // MB14: Upper Generator Control Deck (top = 198.0m)
-    this.addMachineDeck([6.2, 197.75, -187.6], [5.0, 0.5, 4.8], 'Generator Control Deck MB14', {
+    this.addMachineDeck([6.2, 197.75, -187.6], [4.8, 0.5, 4.6], 'Generator Control Deck MB14', {
       mat: this.mats.catwalkGrate,
       ceilingY: 208.0,
       accentBlue: true,
     });
-    this.addLedgeVisualTrim([3.9, 198.01, -185.18], [8.5, 198.01, -185.18], 'auto');
-    this.addMaintenanceLamp([8.1, 198.0, -189.4], -2.4, true);
+    this.addLedgeVisualTrim([4.0, 198.01, -185.28], [8.4, 198.01, -185.28], 'auto');
+    this.addMaintenanceLamp([8.0, 198.0, -189.3], -2.4, true);
 
     // MB15a: Stepped Steel Bulkhead Ledge (top = 200.2m, dy = +2.2m)
-    this.addMachineDeck([6.2, 199.95, -193.0], [4.4, 0.5, 4.0], 'Processing Bulkhead Step MB15a', {
+    this.addMachineDeck([6.2, 199.95, -193.0], [3.8, 0.5, 3.6], 'Processing Bulkhead Step MB15a', {
       mat: this.mats.oxidizedCopper,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([4.2, 200.21, -190.98], [8.2, 200.21, -190.98], 'auto');
+    this.addLedgeVisualTrim([4.5, 200.21, -191.18], [7.9, 200.21, -191.18], 'auto');
 
     // MB15b: Amber Swing Bar heading West (-X) into Pressure Chambers
     this.addOverheadBar(
@@ -944,29 +965,36 @@ export class TheMachineBuilder {
       212.0,
     );
 
-    // OPTIONAL SHORTCUT B: High-skill Cyan bar sequence from MB5 directly to MB14!
+    // OPTIONAL SHORTCUT B (Fixed Phase 8: Complete ascending Cyan bar sequence from MB5 cleanly reaching MB14!)
     this.addOverheadBar(
-      [-6.0, 186.6, -193.8],
-      [-6.0, 186.6, -190.6],
+      [-6.0, 187.8, -194.2],
+      [-6.0, 187.8, -191.0],
       'precision',
       'Processing Shortcut Bar 1',
       203.0,
     );
-    this.addMachineDeck([-1.8, 187.6, -192.2], [2.6, 0.4, 2.6], 'Processing Shortcut Pad', {
+    this.addMachineDeck([-1.8, 188.0, -192.6], [2.6, 0.4, 2.6], 'Processing Shortcut Pad 1', {
       mat: this.mats.mutedOrange,
       ceilingY: 203.0,
     });
     this.addOverheadBar(
-      [2.2, 190.8, -193.8],
-      [2.2, 190.8, -190.6],
+      [2.2, 192.8, -195.8],
+      [2.2, 192.8, -192.6],
       'precision',
       'Processing Shortcut Bar 2',
       203.0,
     );
-    this.addMachineDeck([6.2, 191.6, -192.2], [2.6, 0.4, 2.6], 'Processing Shortcut Pad 2', {
+    this.addMachineDeck([6.2, 193.0, -195.4], [2.6, 0.4, 2.6], 'Processing Shortcut Pad 2', {
       mat: this.mats.mutedOrange,
       ceilingY: 203.0,
     });
+    this.addOverheadBar(
+      [4.6, 197.6, -192.2],
+      [7.8, 197.6, -192.2],
+      'precision',
+      'Processing Shortcut Launch Bar 3',
+      204.5,
+    );
 
     // MC1: Pressure Chambers Entry Deck (top = 203.0m)
     this.addMachineDeck([-3.2, 202.7, -193.0], [6.4, 0.6, 5.8], 'Pressure Chambers Entry MC1', {
@@ -985,16 +1013,16 @@ export class TheMachineBuilder {
   // piston lift, steam relief vent, and precision bar sequences.
   // ===========================================================================
   private buildSectionC_PressureChambers(): void {
-    // Overhead chamber ceiling beams
-    this.addOverheadBeam([-3.0, 228.5, -198.4], [32, 1.4, 2.4]);
-    this.addOverheadBeam([-3.0, 232.0, -204.0], [32, 1.4, 2.4]);
+    // Overhead chamber ceiling beams (Phase 8.1: slender I-beams kept clear of MD1 floor & MD4)
+    this.addOverheadBeam([-3.0, 227.3, -198.4], [32, 0.6, 0.8]);
+    this.addOverheadBeam([-3.0, 235.5, -204.0], [32, 0.6, 0.8]);
 
-    // Four colossal vertical cylindrical Pressure Chambers flanking the canyon (outside climb paths!)
+    // Four colossal vertical cylindrical Pressure Chambers flanking the canyon (solid non-climbable colliders!)
     const chambers: Array<[number, number, number, number]> = [
-      [-16.8, 215.5, -196.0, 3.6],
-      [-16.8, 215.5, -206.5, 3.6],
-      [11.4, 215.5, -196.0, 3.6],
-      [11.4, 215.5, -206.5, 3.6],
+      [-18.0, 215.5, -196.0, 3.6],
+      [-18.0, 215.5, -206.5, 3.6],
+      [12.6, 215.5, -196.0, 3.6],
+      [12.6, 215.5, -206.5, 3.6],
     ];
     for (let i = 0; i < chambers.length; i++) {
       const [cx, cy, cz, r] = chambers[i];
@@ -1004,6 +1032,11 @@ export class TheMachineBuilder {
       );
       vessel.position.set(cx, cy, cz);
       this.root.add(vessel);
+      this.physics.createStaticBox(
+        { x: cx, y: cy, z: cz },
+        { x: r * 0.92, y: 14.5, z: r * 0.92 },
+        { surface: 'rusted_steel', climbable: false, label: `Pressure Chamber Tank ${i + 1}` },
+      );
 
       // Bolted steel pressure collar rings + glowing blue gauge sight-glass
       for (const ry of [205.0, 212.5, 220.0, 227.0]) {
@@ -1075,15 +1108,15 @@ export class TheMachineBuilder {
 
     // MC4 -> MC5: Vertical Shaft Swing Sequence heading East (+X)
     this.addOverheadBar(
-      [-5.1, 210.2, -200.2],
-      [-5.1, 210.2, -196.6],
+      [-5.1, 210.6, -200.2],
+      [-5.1, 210.6, -196.6],
       'auto',
       'Pressure Shaft Bar MC4',
       228.5,
     );
     this.addOverheadBar(
-      [-1.0, 211.6, -200.0],
-      [-1.0, 211.6, -196.8],
+      [-1.0, 212.2, -200.0],
+      [-1.0, 212.2, -196.8],
       'precision',
       'Pressure Precision Bar MC5',
       228.5,
@@ -1100,6 +1133,32 @@ export class TheMachineBuilder {
 
     // NOTE: MC7 (M_PRESSURE_LIFT) cycles vertically between [4.0, 212.6, -204.0] <-> [4.0, 218.2, -204.0]
     // inside EnvironmentSystem with exact collider/mesh parity!
+
+    // PHASE 8.2 ALTERNATIVE ROUTE (MC-ALT): Direct Pressure Bypass skipping slow Piston Lift MC7!
+    // From MC6 [4.0, 212.4, -198.4], take a precision jump East -> Cyan bar -> compact copper perch -> MC8!
+    this.addMachineDeck([8.4, 214.2, -200.6], [2.2, 0.4, 2.2], 'Pressure Bypass Perch MC-ALT1', {
+      mat: this.mats.mutedOrange,
+      ceilingY: 228.5,
+    });
+    this.addLedgeVisualTrim([7.28, 214.41, -201.5], [7.28, 214.41, -199.7], 'precision');
+    this.addOverheadBar(
+      [6.8, 217.6, -204.2],
+      [9.6, 217.6, -204.2],
+      'precision',
+      'Pressure Bypass Bar MC-ALT2',
+      228.5,
+    );
+    this.addMachineDeck([8.2, 218.2, -208.0], [2.4, 0.4, 2.2], 'Pressure Bypass Landing MC-ALT3', {
+      mat: this.mats.mutedOrange,
+      ceilingY: 228.5,
+    });
+    this.addOverheadBar(
+      [3.6, 220.4, -209.6],
+      [3.6, 220.4, -206.8],
+      'precision',
+      'Pressure Bypass Vault Bar MC-ALT4',
+      228.5,
+    );
 
     // MC8: Upper Pressure Gallery Deck (West -X from top of piston lift, top = 218.8m)
     this.addMachineDeck([-1.2, 218.55, -204.0], [4.8, 0.5, 4.4], 'Upper Pressure Gallery MC8', {
@@ -1127,27 +1186,36 @@ export class TheMachineBuilder {
 
     // MC11 -> MC12: High-Tension Dual Swing Sequence heading East (+X)
     this.addOverheadBar(
-      [-7.1, 223.8, -205.8],
-      [-7.1, 223.8, -202.2],
+      [-7.1, 224.2, -205.8],
+      [-7.1, 224.2, -202.2],
       'auto',
       'Upper Chamber Bar MC11',
       232.0,
     );
     this.addOverheadBar(
-      [-3.0, 225.3, -205.6],
-      [-3.0, 225.3, -202.4],
+      [-3.0, 226.0, -205.6],
+      [-3.0, 226.0, -202.4],
       'precision',
       'Upper Chamber Precision Bar MC12',
       232.0,
     );
 
+    // PHASE 8 FALL-RECOVERY: Lower manifold catch bar beneath MC11-MC12 swing gap
+    this.addOverheadBar(
+      [-5.0, 220.8, -205.6],
+      [-5.0, 220.8, -202.4],
+      'precision',
+      'Lower Manifold Recovery Bar REC-MC',
+      232.0,
+    );
+
     // MC13: Pressure Chamber Crown Ledge (top = 226.2m)
-    this.addMachineDeck([1.8, 225.95, -204.0], [4.4, 0.5, 4.4], 'Pressure Crown Ledge MC13', {
+    this.addMachineDeck([1.8, 225.95, -204.0], [4.0, 0.5, 4.0], 'Pressure Crown Ledge MC13', {
       mat: this.mats.catwalkGrate,
       ceilingY: 235.0,
       accentBlue: true,
     });
-    this.addLedgeVisualTrim([-0.42, 226.21, -205.9], [-0.42, 226.21, -202.1], 'auto');
+    this.addLedgeVisualTrim([-0.22, 226.21, -205.7], [-0.22, 226.21, -202.3], 'auto');
 
     // MD1: THE CORE Entry Overlook (top = 228.5m, dy = +2.3m manual ledge mantle from MC13!)
     this.addMachineDeck([1.8, 228.2, -197.8], [6.4, 0.6, 5.6], 'The Core Entry Overlook MD1', {
@@ -1166,11 +1234,11 @@ export class TheMachineBuilder {
   // column at [-2.8, y=224..264, -214.0] (strictly clear of perimeter route!)
   // ===========================================================================
   private buildSectionD_TheCore(): void {
-    // Overhead Core ceiling gantry ring at y = 256m
-    this.addOverheadBeam([-2.8, 256.5, -204.2], [32, 1.4, 2.4]);
-    this.addOverheadBeam([-2.8, 256.5, -225.8], [32, 1.4, 2.4]);
-    this.addOverheadBeam([8.0, 256.5, -214.0], [2.4, 1.4, 28]);
-    this.addOverheadBeam([-13.0, 256.5, -214.0], [2.4, 1.4, 28]);
+    // Overhead Core ceiling gantry ring at y = 260.2m (Phase 8.1: cleanly above ME1 headroom!)
+    this.addOverheadBeam([-2.8, 260.2, -204.2], [32, 0.9, 1.0]);
+    this.addOverheadBeam([-2.8, 260.2, -225.8], [32, 0.9, 1.0]);
+    this.addOverheadBeam([8.0, 260.2, -214.0], [1.0, 0.9, 28]);
+    this.addOverheadBeam([-13.0, 260.2, -214.0], [1.0, 0.9, 28]);
 
     // -------------------------------------------------------------------------
     // CENTERPIECE: COLOSSAL ROTATING CENTRAL INDUSTRIAL CORE
@@ -1244,85 +1312,103 @@ export class TheMachineBuilder {
     this.addMaintenanceProps([-0.5, 228.5, -199.4], 0.3);
 
     // MD2: Core Perimeter Catwalk (East +X, top = 230.7m, dy = +2.2m)
-    this.addMachineDeck([8.0, 230.45, -197.8], [4.4, 0.5, 4.2], 'Core East Catwalk MD2', {
+    this.addMachineDeck([8.0, 230.45, -197.8], [4.0, 0.5, 4.0], 'Core East Catwalk MD2', {
       mat: this.mats.catwalkGrate,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([5.78, 230.71, -199.6], [5.78, 230.71, -196.0], 'auto');
+    this.addLedgeVisualTrim([5.98, 230.71, -199.5], [5.98, 230.71, -196.1], 'auto');
 
-    // MD3: Core Narrow Truss Span heading North (-Z, width 0.44m, flush with MD2 north edge -199.9)
-    this.addBlock([8.0, 230.56, -203.2], [0.44, 0.28, 6.6], 'rusted_steel', {
+    // MD3: Core Narrow Truss Span heading North (-Z, width 0.42m, flush with MD2 north edge -199.8)
+    this.addBlock([8.0, 230.56, -203.2], [0.42, 0.28, 6.8], 'rusted_steel', {
       narrow: true,
       label: 'Core East Truss Span MD3',
       matOverride: this.mats.charcoalSteel,
     });
 
     // MD4: East Core Maintenance Deck (top = 232.9m, dy = +2.2m mantle from MD3)
-    this.addMachineDeck([8.0, 232.65, -209.2], [4.6, 0.5, 4.6], 'East Core Deck MD4', {
+    this.addMachineDeck([8.0, 232.65, -209.2], [4.4, 0.5, 4.4], 'East Core Deck MD4', {
       mat: this.mats.oxidizedCopper,
       ceilingY: 256.5,
       accentBlue: true,
     });
-    this.addLedgeVisualTrim([5.9, 232.91, -206.88], [10.1, 232.91, -206.88], 'auto');
+    this.addLedgeVisualTrim([6.0, 232.91, -206.98], [10.0, 232.91, -206.98], 'auto');
     this.addMaintenanceLamp([9.7, 232.9, -207.4], -2.1, false);
 
     // MD5 -> MD6: Core East-to-North Swing Chain (-Z)
     this.addOverheadBar(
-      [6.0, 235.7, -213.6],
-      [10.0, 235.7, -213.6],
+      [6.0, 236.1, -213.6],
+      [10.0, 236.1, -213.6],
       'auto',
       'Core East Swing Bar MD5',
       256.5,
     );
     this.addOverheadBar(
-      [6.2, 237.2, -217.8],
-      [9.8, 237.2, -217.8],
+      [6.2, 237.9, -217.8],
+      [9.8, 237.9, -217.8],
       'precision',
       'Core East Precision Bar MD6',
       256.5,
     );
 
+    // PHASE 8.2 FALL-RECOVERY: Lower industrial core girder bar beneath MD5-MD6
+    this.addOverheadBar(
+      [6.2, 232.8, -215.6],
+      [9.8, 232.8, -215.6],
+      'precision',
+      'Lower Core East Recovery Bar REC-MD2',
+      256.5,
+    );
+
     // MD7: North-East Core Balustrade Deck (top = 238.1m)
-    this.addMachineDeck([8.0, 237.85, -223.0], [4.8, 0.5, 4.8], 'NE Core Deck MD7', {
+    this.addMachineDeck([8.0, 237.85, -223.0], [4.6, 0.5, 4.6], 'NE Core Deck MD7', {
       mat: this.mats.catwalkGrate,
       ceilingY: 256.5,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([5.8, 238.11, -220.58], [10.2, 238.11, -220.58], 'auto');
+    this.addLedgeVisualTrim([5.9, 238.11, -220.68], [10.1, 238.11, -220.68], 'auto');
 
     // NOTE: MD8 (M_CORE_SHUTTLE) shuttles West across the North Core gallery
     // from [2.8, 238.6, -225.8] <-> [-7.8, 241.6, -225.8] inside EnvironmentSystem!
 
     // MD9: North-West Core Observation Deck (top = 242.4m)
-    this.addMachineDeck([-13.0, 242.15, -225.8], [5.0, 0.5, 4.8], 'NW Core Observation Deck MD9', {
+    this.addMachineDeck([-13.0, 242.15, -225.8], [4.6, 0.5, 4.4], 'NW Core Observation Deck MD9', {
       mat: this.mats.darkConcrete,
       surface: 'concrete',
       ceilingY: 256.5,
       accentBlue: true,
     });
-    this.addLedgeVisualTrim([-10.48, 242.41, -227.9], [-10.48, 242.41, -223.7], 'auto');
-    this.addMaintenanceLamp([-14.8, 242.4, -227.4], 0.8, true);
+    this.addLedgeVisualTrim([-10.68, 242.41, -227.7], [-10.68, 242.41, -223.9], 'auto');
+    this.addMaintenanceLamp([-14.7, 242.4, -227.2], 0.8, true);
 
     // MD10a: West Core Stepped Ledge Mantle (+Z, top = 244.6m, dy = +2.2m)
-    this.addMachineDeck([-13.0, 244.35, -220.4], [4.2, 0.5, 4.0], 'West Core Step MD10a', {
+    this.addMachineDeck([-13.0, 244.35, -220.4], [3.8, 0.5, 3.8], 'West Core Step MD10a', {
       mat: this.mats.oxidizedCopper,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([-14.9, 244.61, -222.42], [-11.1, 244.61, -222.42], 'auto');
+    this.addLedgeVisualTrim([-14.7, 244.61, -222.32], [-11.3, 244.61, -222.32], 'auto');
 
     // MD11 -> MD12: Core West High-Wire Swing Chain (+Z)
     this.addOverheadBar(
-      [-15.0, 247.4, -216.2],
-      [-11.0, 247.4, -216.2],
+      [-15.0, 247.8, -216.2],
+      [-11.0, 247.8, -216.2],
       'auto',
       'Core West Swing Bar MD11',
       256.5,
     );
     this.addOverheadBar(
-      [-14.8, 248.9, -212.0],
-      [-11.2, 248.9, -212.0],
+      [-14.8, 249.6, -212.0],
+      [-11.2, 249.6, -212.0],
       'precision',
       'Core West Precision Bar MD12',
+      256.5,
+    );
+
+    // PHASE 8 FALL-RECOVERY: Lower perimeter support bar beneath MD11-MD12
+    this.addOverheadBar(
+      [-14.8, 244.6, -214.0],
+      [-11.2, 244.6, -214.0],
+      'auto',
+      'Lower Core Recovery Bar REC-MD',
       256.5,
     );
 
@@ -1339,17 +1425,17 @@ export class TheMachineBuilder {
 
     // MD15: Core Exit Precision Bar heading East (+X)
     this.addOverheadBar(
-      [-4.4, 254.6, -206.0],
-      [-4.4, 254.6, -202.4],
+      [-4.8, 254.85, -206.0],
+      [-4.8, 254.85, -202.4],
       'precision',
       'Core Exit Precision Bar MD15',
       262.0,
     );
 
-    // OPTIONAL CORE SHORTCUT D: High-risk Cyan swing shortcut from MD4 across south face to MD14!
+    // OPTIONAL CORE SHORTCUT D (Fixed Phase 8: Complete Core Express from MD4 climbing cleanly to MD13!)
     this.addOverheadBar(
-      [4.2, 236.0, -206.0],
-      [4.2, 236.0, -202.6],
+      [4.2, 236.8, -206.0],
+      [4.2, 236.8, -202.6],
       'precision',
       'Core Shortcut Bar 1',
       256.5,
@@ -1359,16 +1445,27 @@ export class TheMachineBuilder {
       ceilingY: 256.5,
     });
     this.addOverheadBar(
-      [-3.8, 240.4, -206.0],
-      [-3.8, 240.4, -202.6],
+      [-3.8, 240.4, -204.0],
+      [-3.8, 240.4, -200.6],
       'precision',
       'Core Shortcut Bar 2',
       256.5,
     );
-    this.addMachineDeck([-8.2, 242.0, -204.2], [2.6, 0.4, 2.6], 'Core Shortcut Pad 2', {
+    this.addMachineDeck([-8.2, 242.0, -200.2], [2.6, 0.4, 2.6], 'Core Shortcut Pad 2', {
       mat: this.mats.mutedOrange,
       ceilingY: 256.5,
     });
+    this.addMachineDeck([-12.6, 244.3, -200.2], [2.6, 0.4, 2.6], 'Core Shortcut Step 3', {
+      mat: this.mats.mutedOrange,
+      ceilingY: 256.5,
+    });
+    this.addOverheadBar(
+      [-14.4, 247.5, -202.6],
+      [-11.2, 247.5, -202.6],
+      'precision',
+      'Core Shortcut Launch Bar 3',
+      256.5,
+    );
 
     // ME1: Ascension Shaft Base Deck (top = 255.0m)
     this.addMachineDeck([0.6, 254.7, -204.2], [6.4, 0.6, 5.8], 'Ascension Shaft Base ME1', {
@@ -1445,107 +1542,141 @@ export class TheMachineBuilder {
     this.addMaintenanceLamp([3.0, 255.0, -206.2], -2.2, false);
 
     // ME2: Shaft Level 1 Stepped Ledge (North -Z, top = 257.2m, dy = +2.2m)
-    this.addMachineDeck([0.6, 256.95, -210.2], [4.4, 0.5, 4.2], 'Shaft Level 1 ME2', {
+    this.addMachineDeck([0.6, 256.95, -210.2], [4.0, 0.5, 4.0], 'Shaft Level 1 ME2', {
       mat: this.mats.catwalkGrate,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([-1.4, 257.21, -208.08], [2.6, 257.21, -208.08], 'auto');
+    this.addLedgeVisualTrim([-1.2, 257.21, -208.18], [2.4, 257.21, -208.18], 'auto');
 
-    // ME3: Shaft Narrow Cross-Beam heading East (+X, width 0.42m, flush with ME2 east edge 2.8)
-    this.addBlock([5.4, 257.06, -210.2], [5.2, 0.28, 0.42], 'rusted_steel', {
+    // ME3: Shaft Narrow Cross-Beam heading East (+X, width 0.40m, flush with ME2 east edge 2.6)
+    this.addBlock([5.3, 257.06, -210.2], [5.4, 0.28, 0.40], 'rusted_steel', {
       narrow: true,
       label: 'Shaft Cross-Beam ME3',
       matOverride: this.mats.charcoalSteel,
     });
 
     // ME4: Shaft Level 2 Platform (top = 259.4m, dy = +2.2m mantle from ME3)
-    this.addMachineDeck([9.8, 259.15, -210.2], [4.2, 0.5, 4.2], 'Shaft Level 2 ME4', {
+    this.addMachineDeck([9.8, 259.15, -210.2], [4.0, 0.5, 4.0], 'Shaft Level 2 ME4', {
       mat: this.mats.oxidizedCopper,
       ceilingY: 289.5,
       accentBlue: true,
     });
-    this.addLedgeVisualTrim([7.68, 259.41, -212.0], [7.68, 259.41, -208.4], 'auto');
+    this.addLedgeVisualTrim([7.78, 259.41, -211.9], [7.78, 259.41, -208.5], 'auto');
 
     // ME5 -> ME6: Shaft South Swing Pair (+Z)
     this.addOverheadBar(
-      [7.8, 262.2, -206.0],
-      [11.8, 262.2, -206.0],
+      [7.8, 262.6, -206.0],
+      [11.8, 262.6, -206.0],
       'auto',
       'Ascension Swing Bar ME5',
       289.5,
     );
     this.addOverheadBar(
-      [8.0, 263.7, -201.9],
-      [11.6, 263.7, -201.9],
+      [8.0, 264.4, -201.9],
+      [11.6, 264.4, -201.9],
       'precision',
       'Ascension Precision Bar ME6',
       289.5,
     );
 
     // ME7: Shaft Level 3 Platform (top = 264.6m)
-    this.addMachineDeck([9.8, 264.35, -196.8], [4.6, 0.5, 4.6], 'Shaft Level 3 ME7', {
+    this.addMachineDeck([9.8, 264.35, -196.8], [4.2, 0.5, 4.2], 'Shaft Level 3 ME7', {
       mat: this.mats.catwalkGrate,
       ceilingY: 289.5,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([7.7, 264.61, -199.12], [11.9, 264.61, -199.12], 'auto');
-    this.addMaintenanceLamp([11.4, 264.6, -195.0], -1.8, true);
+    this.addLedgeVisualTrim([7.9, 264.61, -198.92], [11.7, 264.61, -198.92], 'auto');
+    this.addMaintenanceLamp([11.3, 264.6, -195.1], -1.8, true);
 
     // ME8: Shaft Level 4 Mantle Step (West -X, top = 266.9m, dy = +2.3m)
-    this.addMachineDeck([4.4, 266.65, -196.8], [4.2, 0.5, 4.0], 'Shaft Level 4 ME8', {
+    this.addMachineDeck([4.4, 266.65, -196.8], [3.8, 0.5, 3.8], 'Shaft Level 4 ME8', {
       mat: this.mats.oxidizedCopper,
       accentBlue: true,
     });
-    this.addLedgeVisualTrim([6.52, 266.91, -198.6], [6.52, 266.91, -195.0], 'auto');
+    this.addLedgeVisualTrim([6.32, 266.91, -198.4], [6.32, 266.91, -195.2], 'auto');
 
     // NOTE: ME9 (M_ASCENT_LIFT) cycles vertically between [-1.0, 267.1, -196.8] <-> [-1.0, 271.4, -196.8]
     // inside EnvironmentSystem!
 
+    // PHASE 8.2 ALTERNATIVE ROUTE (ME-ALT): Ascension Shaft Fast-Climb skipping ME8 & slow Lift ME9!
+    // Runs along the North rim (z = -201.8), well clear of ME8/ME9 (z = -196.8) and ME11 (x = -6.4)
+    this.addOverheadBar(
+      [4.6, 267.8, -203.2],
+      [4.6, 267.8, -200.2],
+      'precision',
+      'Ascension Bypass Bar ME-ALT1',
+      289.5,
+    );
+    this.addMachineDeck([0.2, 268.6, -201.8], [2.2, 0.4, 2.2], 'Ascension Bypass Perch ME-ALT2', {
+      mat: this.mats.mutedOrange,
+      ceilingY: 289.5,
+    });
+    this.addLedgeVisualTrim([1.32, 268.81, -202.7], [1.32, 268.81, -200.9], 'precision');
+    this.addOverheadBar(
+      [-3.1, 271.8, -203.2],
+      [-3.1, 271.8, -200.2],
+      'precision',
+      'Ascension Bypass Launch Bar ME-ALT3',
+      289.5,
+    );
+
     // ME10: Shaft Level 5 Platform (West -X from top of lift, top = 272.0m)
-    this.addMachineDeck([-6.4, 271.75, -196.8], [4.4, 0.5, 4.4], 'Shaft Level 5 ME10', {
+    this.addMachineDeck([-6.4, 271.75, -196.8], [4.2, 0.5, 4.2], 'Shaft Level 5 ME10', {
       mat: this.mats.catwalkGrate,
       ceilingY: 289.5,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([-4.18, 272.01, -198.7], [-4.18, 272.01, -194.9], 'auto');
+    this.addLedgeVisualTrim([-4.28, 272.01, -198.6], [-4.28, 272.01, -195.0], 'auto');
 
     // ME11 -> ME12: Final Precision Swing Gauntlet heading North (-Z)
     this.addOverheadBar(
-      [-8.2, 274.8, -201.0],
-      [-4.6, 274.8, -201.0],
+      [-8.2, 275.2, -201.0],
+      [-4.6, 275.2, -201.0],
       'precision',
       'Final Shaft Precision Bar ME11',
       289.5,
     );
     this.addOverheadBar(
-      [-8.4, 276.3, -205.2],
-      [-4.4, 276.3, -205.2],
+      [-8.4, 277.0, -205.2],
+      [-4.4, 277.0, -205.2],
       'auto',
       'Final Shaft Swing Bar ME12',
       289.5,
     );
 
+    // PHASE 8 FALL-RECOVERY: Lower Ascension Shaft catch bar beneath ME11-ME12
+    this.addOverheadBar(
+      [-8.2, 271.8, -203.0],
+      [-4.6, 271.8, -203.0],
+      'auto',
+      'Lower Shaft Recovery Bar REC-ME',
+      289.5,
+    );
+
     // ME13: Final Pre-Summit Deck (top = 277.2m)
-    this.addMachineDeck([-6.4, 276.95, -210.4], [4.6, 0.5, 4.6], 'Pre-Summit Deck ME13', {
+    this.addMachineDeck([-6.4, 276.95, -210.4], [4.4, 0.5, 4.4], 'Pre-Summit Deck ME13', {
       mat: this.mats.darkConcrete,
       surface: 'concrete',
       ceilingY: 289.5,
       accentBlue: true,
     });
-    this.addLedgeVisualTrim([-8.4, 277.21, -208.08], [-4.4, 277.21, -208.08], 'auto');
+    this.addLedgeVisualTrim([-8.3, 277.21, -208.18], [-4.5, 277.21, -208.18], 'auto');
 
-    // ME14a & ME14b: Final Dual Manual Ledge-Mantle Steps heading East (+X)
-    this.addMachineDeck([-1.6, 279.15, -210.4], [4.0, 0.5, 4.0], 'Summit Mantle Step ME14a', {
+    // PHASE 8.2 COMBINATION (replaces repetitive twin summit mantle boxes ME14a/ME14b!):
+    // Narrow steel summit beam ME14a -> running jump to Cyan Precision Vault Bar ME14b -> Summit ME15!
+    this.addMachineDeck([-1.6, 279.15, -210.4], [3.2, 0.45, 1.05], 'Summit Narrow Catwalk ME14a', {
       mat: this.mats.catwalkGrate,
       accentYellow: true,
     });
-    this.addLedgeVisualTrim([-3.62, 279.41, -212.1], [-3.62, 279.41, -208.7], 'auto');
+    this.addLedgeVisualTrim([-3.22, 279.38, -210.9], [-3.22, 279.38, -209.9], 'auto');
 
-    this.addMachineDeck([3.0, 281.35, -210.4], [4.0, 0.5, 4.0], 'Summit Mantle Step ME14b', {
-      mat: this.mats.oxidizedCopper,
-      accentYellow: true,
-    });
-    this.addLedgeVisualTrim([0.98, 281.61, -212.1], [0.98, 281.61, -208.7], 'auto');
+    this.addOverheadBar(
+      [1.2, 282.4, -210.2],
+      [4.8, 282.4, -210.2],
+      'precision',
+      'Summit Precision Vault Bar ME14b',
+      289.5,
+    );
 
     // ME15: THE MACHINE SUMMIT OVERLOOK (top = 282.5m, dy = +0.9m easy celebratory step!)
     this.addMachineDeck([3.0, 282.1, -217.2], [9.6, 0.8, 8.0], 'The Machine Summit Overlook ME15', {

@@ -467,7 +467,7 @@ export class TheDiscardedBuilder {
     // High-altitude mega-gantry crossbeams at y = 124m (Hanging Yard crane bridge) and y = 165m (Last Deposit roof)
     this.addOverheadTruss([1, 124.5, -70.6], [68, 1.8, 2.6]);
     this.addOverheadTruss([1, 124.5, -86.8], [68, 1.8, 2.6]);
-    this.addOverheadTruss([-10.4, 124.5, -94.0], [3.2, 1.6, 22.0]);
+    this.addOverheadTruss([-13.4, 128.5, -94.0], [1.4, 1.2, 22.0]);
     this.addOverheadTruss([0, 165.0, -118.0], [66, 2.2, 3.0]);
     this.addOverheadTruss([0, 165.0, -135.0], [66, 2.2, 3.0]);
 
@@ -487,7 +487,7 @@ export class TheDiscardedBuilder {
   private buildSectionA_Arrival(): void {
     // Overhead salvage truss supporting Section A suspended elements
     this.addOverheadTruss([-3.2, 80.0, -68.0], [16, 1.1, 24]);
-    this.addOverheadTruss([10.0, 84.5, -75.8], [18, 1.1, 6]);
+    this.addOverheadTruss([10.0, 87.5, -75.8], [18, 0.9, 2.2]);
 
     // DA1: Suspended Scrap Steel Entry Catwalk flush with E7 North edge (z = -52.0, y = 64.1)
     this.addSuspendedDeck(
@@ -525,20 +525,20 @@ export class TheDiscardedBuilder {
     this.root.add(signDA);
     this.addWorkLight([-1.2, 65.7, -63.6], -2.6);
 
-    // DA3: Cantilevered Scrap Platform (top = 67.82m, dy = +2.12m ledge mantle from DA2)
+    // DA3: Narrower Salvaged Girder Deck (top = 67.82m, staggered slightly east for angled leap from DA2)
     this.addSuspendedDeck(
-      [-3.2, 67.6, -66.8],
-      [4.4, 0.45, 3.6],
+      [-2.2, 67.6, -66.8],
+      [2.6, 0.45, 3.0],
       this.mats.scrapPlate,
       80.0,
-      'Arrival Scrap Deck DA3',
+      'Arrival Salvage Girder DA3',
     );
-    this.addLedgeVisualTrim([-5.2, 67.83, -64.98], [-1.2, 67.83, -64.98], 'auto');
+    this.addLedgeVisualTrim([-3.4, 67.83, -65.28], [-1.0, 67.83, -65.28], 'auto');
 
-    // DA4: Arrival Amber Overhead Swing Bar (y = 70.6m)
+    // DA4: Arrival Amber Overhead Swing Bar (y = 71.0m, requires slight west directional release onto DA5)
     this.addOverheadBar(
-      [-5.2, 70.6, -70.6],
-      [-1.2, 70.6, -70.6],
+      [-4.8, 71.0, -70.4],
+      [-0.8, 71.0, -70.4],
       'auto',
       'Arrival Swing Bar DA4',
       80.0,
@@ -582,12 +582,24 @@ export class TheDiscardedBuilder {
 
     // DA8: Arrival Cyan Precision Bar heading East (+X)
     this.addOverheadBar(
-      [10.9, 76.1, -77.3],
-      [10.9, 76.1, -74.3],
+      [10.7, 76.6, -77.3],
+      [10.7, 76.6, -74.3],
       'precision',
       'Arrival Precision Bar DA8',
       84.5,
     );
+
+    // PHASE 8.2 FALL-RECOVERY: Lower rusted shipping-container edge beneath DA8 precision jump
+    // Allows a skilled player who mistimes DA8 to catch the lower container lip instead of plummeting to THE BOTTOM!
+    this.addShippingContainer(
+      [10.7, 71.0, -75.8],
+      [2.4, 2.2, 2.4],
+      this.mats.rustBrown,
+      'Lower Arrival Recovery Container REC-DA',
+      84.5,
+    );
+    this.addLedgeVisualTrim([9.48, 72.11, -76.8], [9.48, 72.11, -74.8], 'precision');
+    this.addLedgeVisualTrim([11.92, 72.11, -76.8], [11.92, 72.11, -74.8], 'precision');
 
     // DA9 / DB1: Scrap Fields Entry Deck (top = 76.8m)
     this.addSuspendedDeck(
@@ -629,28 +641,28 @@ export class TheDiscardedBuilder {
     this.root.add(signDB);
     this.addWorkLight([18.0, 76.8, -77.6], -2.2);
 
-    // DB2: Faded Cream Shipping Container (top = 79.0m, dy = +2.2m jump/mantle from DB1)
+    // DB2: Faded Cream Shipping Container (top = 78.6m, dy = +1.8m jump/mantle from DB1)
     this.addShippingContainer(
-      [15.8, 77.6, -83.4],
-      [4.4, 2.8, 6.2],
+      [15.8, 77.2, -83.4],
+      [4.2, 2.8, 5.8],
       this.mats.containerCream,
       'Cream Container DB2',
       98.0,
     );
-    this.addLedgeVisualTrim([13.8, 79.01, -80.28], [17.8, 79.01, -80.28], 'auto');
+    this.addLedgeVisualTrim([13.9, 78.61, -80.48], [17.7, 78.61, -80.48], 'auto');
 
-    // DB3: Rusted Red Shipping Container (top = 81.2m, dy = +2.2m mantle from DB2)
+    // DB3: Rusted Red Shipping Container — staggered west & higher (top = 81.2m, dy = +2.6m diagonal ledge catch from DB2)
     this.addShippingContainer(
-      [15.8, 79.8, -89.8],
-      [4.2, 2.8, 5.4],
+      [14.8, 79.8, -89.8],
+      [3.8, 2.8, 5.0],
       this.mats.containerRed,
       'Red Container DB3',
       98.0,
     );
-    this.addLedgeVisualTrim([13.9, 81.21, -87.08], [17.7, 81.21, -87.08], 'auto');
+    this.addLedgeVisualTrim([13.1, 81.21, -87.28], [16.5, 81.21, -87.28], 'auto');
 
-    // DB4: Narrow Scrap Steel Walkway heading West (-X, width 0.44m, flush with DB3 west edge 13.7)
-    this.addBlock([11.0, 81.06, -90.0], [5.4, 0.28, 0.44], 'rusted_steel', {
+    // DB4: Narrow Scrap Steel Walkway heading West (-X, width 0.42m, flush with DB3 west edge 12.9)
+    this.addBlock([10.5, 81.06, -90.0], [4.8, 0.28, 0.42], 'rusted_steel', {
       narrow: true,
       label: 'Scrap Walkway DB4',
       matOverride: this.mats.oxidizedSteel,
@@ -659,63 +671,75 @@ export class TheDiscardedBuilder {
     // NOTE: DB5 at [5.8, 82.6, -90.0] (size [3.4, 0.36, 3.4], top = 82.78m) is built as an
     // interactive Weight-Reactive Suspended Scrap Platform inside EnvironmentSystem!
 
-    // DB6 -> DB7: Scrap Fields Swing Pair heading West (-X)
+    // DB6 -> DB7: Scrap Fields Swing Pair heading West (-X, clear of DB8 underside)
     this.addOverheadBar(
-      [1.9, 85.4, -91.8],
-      [1.9, 85.4, -88.2],
+      [1.9, 85.7, -91.8],
+      [1.9, 85.7, -88.2],
       'auto',
       'Scrap Fields Bar DB6',
       98.0,
     );
     this.addOverheadBar(
-      [-1.9, 86.7, -91.5],
-      [-1.9, 86.7, -88.5],
+      [-1.9, 87.1, -91.5],
+      [-1.9, 87.1, -88.5],
       'precision',
       'Scrap Precision Bar DB7',
       98.0,
     );
 
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower suspended container lip beneath DB6-DB7 swing gap
+    // Reachable during a missed DB7 swing; deliberate ledge catch or landing lets Jian leap back to DB5!
+    this.addShippingContainer(
+      [0.2, 81.5, -90.0],
+      [2.6, 2.2, 2.4],
+      this.mats.rustBrown,
+      'Lower Recovery Container Lip REC-DB',
+      98.0,
+    );
+    this.addLedgeVisualTrim([-1.12, 82.61, -91.0], [-1.12, 82.61, -89.0], 'auto');
+    this.addLedgeVisualTrim([1.52, 82.61, -91.0], [1.52, 82.61, -89.0], 'auto');
+
     // DB8: Salvaged Steel Sorting Deck (top = 87.25m)
     this.addSuspendedDeck(
       [-6.8, 87.0, -90.0],
-      [5.2, 0.5, 4.4],
+      [4.6, 0.5, 4.0],
       this.mats.scrapPlate,
       98.0,
       'Scrap Sorting Deck DB8',
     );
-    this.addLedgeVisualTrim([-4.18, 87.26, -91.9], [-4.18, 87.26, -88.1], 'auto');
+    this.addLedgeVisualTrim([-4.48, 87.26, -91.7], [-4.48, 87.26, -88.3], 'auto');
 
     // DB9: Oxidized Steel Container Step (top = 89.4m, dy = +2.15m mantle from DB8)
     this.addShippingContainer(
       [-11.8, 88.0, -90.0],
-      [3.6, 2.8, 4.4],
+      [3.4, 2.8, 4.0],
       this.mats.oxidizedSteel,
       'Oxidized Container DB9',
       102.0,
     );
-    this.addLedgeVisualTrim([-9.98, 89.41, -91.9], [-9.98, 89.41, -88.1], 'auto');
+    this.addLedgeVisualTrim([-10.08, 89.41, -91.7], [-10.08, 89.41, -88.3], 'auto');
 
-    // DB10: Narrow Catwalk heading South (+Z, width 0.42m, flush with DB9 south edge -87.8)
-    this.addBlock([-11.8, 89.26, -85.2], [0.42, 0.28, 5.2], 'rusted_steel', {
+    // DB10: Narrow Catwalk heading South (+Z, width 0.40m, flush with DB9 south edge -88.0)
+    this.addBlock([-11.8, 89.26, -85.3], [0.40, 0.28, 5.4], 'rusted_steel', {
       narrow: true,
       label: 'Scrap Catwalk DB10',
       matOverride: this.mats.oxidizedSteel,
     });
 
-    // DB11: Suspended Scrap Deck (top = 91.62m, dy = +2.22m mantle from DB10)
-    this.addSuspendedDeck(
-      [-11.8, 91.4, -79.8],
-      [4.2, 0.45, 3.8],
-      this.mats.scrapPlate,
+    // PHASE 8.2 COMBINATION (replaces repetitive catwalk->flat deck->bar rhythm!):
+    // Narrow Catwalk DB10 -> Running Jump into Cyan Precision Bar DB11b -> Amber Launch Bar DB12!
+    this.addOverheadBar(
+      [-13.4, 92.5, -79.8],
+      [-10.2, 92.5, -79.8],
+      'precision',
+      'Scrap Precision Vault Bar DB11b',
       102.0,
-      'Suspended Scrap Deck DB11',
     );
-    this.addLedgeVisualTrim([-13.7, 91.63, -81.72], [-9.9, 91.63, -81.72], 'auto');
 
     // DB12: Scrap Exit Amber Bar heading South (+Z)
     this.addOverheadBar(
-      [-13.8, 94.3, -75.8],
-      [-9.8, 94.3, -75.8],
+      [-13.8, 94.8, -75.8],
+      [-9.8, 94.8, -75.8],
       'auto',
       'Hanging Yard Entry Bar DB12',
       102.0,
@@ -733,30 +757,30 @@ export class TheDiscardedBuilder {
     this.addLedgeVisualTrim([-14.5, 95.01, -73.52], [-9.1, 95.01, -73.52], 'auto');
     this.addBlock([-11.8, 95.03, -73.2], [6.0, 0.06, 0.38], 'hazard', { climbable: false, collider: false });
 
-    // OPTIONAL SHORTCUT B (From DB2 heading West via two Cyan bars + suspended crates directly to DB8!)
+    // OPTIONAL SHORTCUT B (Fixed Phase 8: From DB2 heading West via two Cyan bars + pads cleanly reaching DB8!)
     this.addOverheadBar(
-      [11.6, 81.8, -85.0],
-      [11.6, 81.8, -82.0],
+      [11.4, 81.4, -85.0],
+      [11.4, 81.4, -82.0],
       'precision',
       'Scrap Shortcut Bar 1',
       98.0,
     );
     this.addSuspendedDeck(
-      [7.2, 82.6, -83.5],
+      [7.0, 82.5, -83.5],
       [2.6, 0.4, 2.6],
       this.mats.containerOrange,
       98.0,
       'Scrap Shortcut Pad 1',
     );
     this.addOverheadBar(
-      [3.2, 85.4, -85.0],
-      [3.2, 85.4, -82.0],
+      [2.6, 85.4, -86.2],
+      [2.6, 85.4, -83.2],
       'precision',
       'Scrap Shortcut Bar 2',
       98.0,
     );
     this.addSuspendedDeck(
-      [-1.2, 86.2, -83.5],
+      [-2.2, 86.5, -85.0],
       [2.6, 0.4, 2.6],
       this.mats.containerOrange,
       98.0,
@@ -802,7 +826,7 @@ export class TheDiscardedBuilder {
     highwaySign.rotation.set(0.08, -0.35, -0.14);
     this.root.add(highwaySign);
 
-    // DC2: Long 3-Bar Momentum Swing Sequence heading East (+X, suspended from y = 124.5m gantry)
+    // PHASE 8.2 DIRECTIONAL SWING CHAIN: Lateral Z-stagger requires controlled midair steering between bars!
     this.addOverheadBar(
       [-6.6, 97.7, -72.6],
       [-6.6, 97.7, -68.6],
@@ -811,15 +835,15 @@ export class TheDiscardedBuilder {
       124.5,
     );
     this.addOverheadBar(
-      [-2.6, 99.0, -72.2],
-      [-2.6, 99.0, -69.0],
+      [-2.6, 99.3, -73.6],
+      [-2.6, 99.3, -70.4],
       'precision',
       'Hanging Yard Precision Bar DC2-B',
       124.5,
     );
     this.addOverheadBar(
-      [1.4, 100.3, -72.6],
-      [1.4, 100.3, -68.6],
+      [1.4, 100.7, -71.8],
+      [1.4, 100.7, -68.0],
       'auto',
       'Hanging Yard Bar DC2-C',
       124.5,
@@ -828,26 +852,52 @@ export class TheDiscardedBuilder {
     // DC3: Large Suspended Salvage Barge Platform (top = 100.88m)
     this.addSuspendedDeck(
       [6.6, 100.6, -70.6],
-      [6.0, 0.55, 5.2],
+      [5.4, 0.55, 4.8],
       this.mats.scrapPlate,
       124.5,
       'Suspended Salvage Barge DC3',
     );
-    this.addLedgeVisualTrim([3.58, 100.89, -72.9], [3.58, 100.89, -68.3], 'auto');
-    this.addWorkLight([9.0, 100.88, -68.6], -2.4);
+    this.addLedgeVisualTrim([3.88, 100.89, -72.7], [3.88, 100.89, -68.5], 'auto');
+    this.addWorkLight([8.8, 100.88, -68.6], -2.4);
 
     // NOTE: DC4 Suspended Patrol Transfer Platform ([6.6, 101.2, -75.4] <-> [6.6, 105.0, -81.8])
     // is built inside EnvironmentSystem so Jian rides smoothly up and North to DC5!
 
+    // PHASE 8.2 ALTERNATIVE ROUTE (DC-ALT): High-Wire East Bypass skipping the slow DC4 patrol cradle!
+    // Narrow suspended scrap girder -> Precision Bar -> Compact container perch -> Precision leap onto DC5!
+    this.addBlock([11.2, 101.0, -73.8], [0.44, 0.28, 4.2], 'rusted_steel', {
+      narrow: true,
+      label: 'Hanging Yard Bypass Girder DC-ALT1',
+      matOverride: this.mats.oxidizedSteel,
+    });
+    this.cables.push(
+      { start: new THREE.Vector3(11.2, 101.14, -75.6), end: new THREE.Vector3(11.2, 124.5, -75.6), radius: 0.022 },
+    );
+    this.addOverheadBar(
+      [9.6, 104.2, -79.2],
+      [12.8, 104.2, -79.2],
+      'precision',
+      'Hanging Yard Bypass Bar DC-ALT2',
+      124.5,
+    );
+    this.addSuspendedDeck(
+      [11.2, 104.3, -84.2],
+      [2.4, 0.4, 2.4],
+      this.mats.containerOrange,
+      124.5,
+      'Hanging Yard Bypass Perch DC-ALT3',
+    );
+    this.addLedgeVisualTrim([10.0, 104.51, -82.98], [12.4, 104.51, -82.98], 'precision');
+
     // DC5: High Suspended Lifting Cradle (top = 105.65m)
     this.addSuspendedDeck(
       [6.6, 105.4, -86.8],
-      [4.8, 0.5, 4.2],
+      [4.0, 0.5, 3.6],
       this.mats.mutedYellow,
       124.5,
       'Suspended Lifting Cradle DC5',
     );
-    this.addLedgeVisualTrim([4.4, 105.66, -84.68], [8.8, 105.66, -84.68], 'auto');
+    this.addLedgeVisualTrim([4.8, 105.66, -84.98], [8.4, 105.66, -84.98], 'auto');
 
     // DC6: High 3-Bar Ascending Swing Chain heading West (-X)
     this.addOverheadBar(
@@ -865,22 +915,31 @@ export class TheDiscardedBuilder {
       124.5,
     );
     this.addOverheadBar(
-      [-5.8, 111.0, -88.3],
-      [-5.8, 111.0, -85.3],
+      [-5.8, 111.3, -88.3],
+      [-5.8, 111.3, -85.3],
       'precision',
       'Lifting Precision Bar DC6-C',
+      124.5,
+    );
+
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower hanging salvage bar beneath DC6-B/DC6-C
+    this.addOverheadBar(
+      [-3.8, 106.2, -88.4],
+      [-3.8, 106.2, -85.2],
+      'auto',
+      'Lower Salvage Recovery Bar REC-DC',
       124.5,
     );
 
     // DC7: Suspended Steel Crane Basket (top = 111.45m)
     this.addSuspendedDeck(
       [-10.4, 111.2, -86.8],
-      [4.8, 0.5, 4.4],
+      [4.0, 0.5, 3.8],
       this.mats.scrapPlate,
       124.5,
       'Suspended Crane Basket DC7',
     );
-    this.addLedgeVisualTrim([-7.98, 111.46, -88.7], [-7.98, 111.46, -84.9], 'auto');
+    this.addLedgeVisualTrim([-8.38, 111.46, -88.5], [-8.38, 111.46, -85.1], 'auto');
 
     // DC8: High Gap Swing Pair heading North (-Z) into The Wreckage
     this.addOverheadBar(
@@ -891,12 +950,22 @@ export class TheDiscardedBuilder {
       124.5,
     );
     this.addOverheadBar(
-      [-12.0, 115.6, -95.0],
-      [-8.8, 115.6, -95.0],
+      [-12.0, 116.0, -95.0],
+      [-8.8, 116.0, -95.0],
       'precision',
       'Wreckage Precision Bar DC8-B',
       124.5,
     );
+
+    // PHASE 8.2 FALL-RECOVERY: Lower hanging container lip beneath DC8-A/DC8-B high gap
+    this.addShippingContainer(
+      [-10.4, 109.7, -93.2],
+      [2.6, 2.2, 2.4],
+      this.mats.rustBrown,
+      'Lower Wreckage Recovery Container REC-DC2',
+      124.5,
+    );
+    this.addLedgeVisualTrim([-11.6, 110.81, -91.98], [-9.2, 110.81, -91.98], 'precision');
 
     // DC9 / DD1: Wreckage Entry Platform (top = 116.2m)
     this.addSuspendedDeck(
@@ -969,8 +1038,8 @@ export class TheDiscardedBuilder {
 
     // DD5: Wreckage Precision Bar 1 heading South (+Z)
     this.addOverheadBar(
-      [7.7, 122.5, -95.5],
-      [10.7, 122.5, -95.5],
+      [7.7, 123.1, -95.5],
+      [10.7, 123.1, -95.5],
       'precision',
       'Wreckage Precision Bar DD5',
       144.0,
@@ -985,33 +1054,42 @@ export class TheDiscardedBuilder {
 
     // DD8: Wreckage Twin Swing Bars heading West (-X)
     this.addOverheadBar(
-      [5.6, 127.9, -86.6],
-      [5.6, 127.9, -83.8],
+      [5.6, 128.2, -86.6],
+      [5.6, 128.2, -83.8],
       'precision',
       'Wreckage Precision Bar DD8-A',
       144.0,
     );
     this.addOverheadBar(
-      [1.8, 129.2, -87.0],
-      [1.8, 129.2, -83.4],
+      [1.8, 129.6, -87.0],
+      [1.8, 129.6, -83.4],
       'auto',
       'Wreckage Swing Bar DD8-B',
+      144.0,
+    );
+
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Precision lower catch bar beneath DD8-A/DD8-B
+    this.addOverheadBar(
+      [3.7, 124.5, -86.6],
+      [3.7, 124.5, -83.8],
+      'precision',
+      'Lower Wreckage Recovery Bar REC-DD',
       144.0,
     );
 
     // DD9: Suspended Broken Crane Cab Deck (top = 129.75m)
     this.addSuspendedDeck(
       [-2.8, 129.5, -85.2],
-      [4.8, 0.5, 4.2],
+      [4.4, 0.5, 4.0],
       this.mats.mutedYellow,
       144.0,
       'Broken Crane Cab Deck DD9',
     );
-    this.addLedgeVisualTrim([-0.38, 129.76, -87.0], [-0.38, 129.76, -83.4], 'auto');
-    this.addWorkLight([-4.6, 129.75, -83.6], 2.2);
+    this.addLedgeVisualTrim([-0.58, 129.76, -86.9], [-0.58, 129.76, -83.5], 'auto');
+    this.addWorkLight([-4.5, 129.75, -83.6], 2.2);
 
-    // DD10: Narrow Broken Frame Beam heading North (-Z, width 0.36m, flush with DD9 north edge -87.3)
-    this.addBlock([-2.8, 129.62, -90.0], [0.36, 0.26, 5.4], 'rusted_steel', {
+    // DD10: Narrow Broken Frame Beam heading North (-Z, width 0.36m, flush with DD9 north edge -87.2)
+    this.addBlock([-2.8, 129.62, -89.9], [0.36, 0.26, 5.4], 'rusted_steel', {
       narrow: true,
       label: 'Wreckage Spine Beam DD10',
       matOverride: this.mats.oxidizedSteel,
@@ -1020,17 +1098,17 @@ export class TheDiscardedBuilder {
     // DD11: Salvaged Excavator Boom Ledge (top = 132.0m, dy = +2.25m mantle from DD10)
     this.addSuspendedDeck(
       [-2.8, 131.75, -95.4],
-      [4.0, 0.5, 3.6],
+      [3.4, 0.5, 3.2],
       this.mats.containerOrange,
       144.0,
       'Excavator Boom Ledge DD11',
     );
-    this.addLedgeVisualTrim([-4.6, 132.01, -93.58], [-1.0, 132.01, -93.58], 'auto');
+    this.addLedgeVisualTrim([-4.3, 132.01, -93.78], [-1.3, 132.01, -93.78], 'auto');
 
-    // DD12: Wreckage Vault Precision Bar heading North (-Z) to Section E
+    // DD12: Wreckage Vault Precision Bar heading North (-Z) to Section E (clear of DE1 underside)
     this.addOverheadBar(
-      [-4.4, 134.8, -99.4],
-      [-1.2, 134.8, -99.4],
+      [-4.4, 135.4, -99.2],
+      [-1.2, 135.4, -99.2],
       'precision',
       'Last Deposit Vault Bar DD12',
       165.0,
@@ -1048,27 +1126,27 @@ export class TheDiscardedBuilder {
     this.addLedgeVisualTrim([-5.8, 135.81, -101.48], [0.2, 135.81, -101.48], 'auto');
     this.addBlock([-2.8, 135.83, -101.8], [6.4, 0.06, 0.38], 'hazard', { climbable: false, collider: false });
 
-    // OPTIONAL SHORTCUT D (From DD2 Bus Roof heading South directly up to DD9 via precision pads & cyan bars!)
-    this.addBlock([-2.8, 119.8, -95.6], [2.2, 0.35, 2.2], 'rusted_steel', {
+    // OPTIONAL SHORTCUT D (Phase 8.1: Bar 2 rotated along Z at x=-7.6, 2.6m west of DD9 so it never sits under DD9!)
+    this.addBlock([-5.8, 120.8, -96.2], [2.2, 0.35, 2.2], 'rusted_steel', {
       catchKind: 'precision',
       label: 'Wreckage Shortcut Pad 1',
       matOverride: this.mats.rustBrown,
     });
     this.addOverheadBar(
-      [-4.2, 122.7, -92.2],
-      [-1.4, 122.7, -92.2],
+      [-7.2, 124.2, -92.6],
+      [-4.4, 124.2, -92.6],
       'precision',
       'Wreckage Shortcut Bar 1',
       144.0,
     );
-    this.addBlock([-2.8, 123.6, -88.8], [2.2, 0.35, 2.2], 'rusted_steel', {
+    this.addBlock([-5.8, 124.6, -88.8], [2.4, 0.35, 2.4], 'rusted_steel', {
       catchKind: 'precision',
       label: 'Wreckage Shortcut Pad 2',
       matOverride: this.mats.rustBrown,
     });
     this.addOverheadBar(
-      [-4.2, 126.5, -86.6],
-      [-1.4, 126.5, -86.6],
+      [-7.6, 129.4, -86.6],
+      [-7.6, 129.4, -83.8],
       'precision',
       'Wreckage Shortcut Bar 2',
       144.0,
@@ -1252,25 +1330,61 @@ export class TheDiscardedBuilder {
       165.0,
     );
     this.addOverheadBar(
-      [-4.8, 143.3, -123.8],
-      [-0.8, 143.3, -123.8],
+      [-4.8, 143.7, -123.8],
+      [-0.8, 143.7, -123.8],
       'auto',
       'Last Deposit Bar DE3-C',
       165.0,
     );
 
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower suspended scrap plate beneath DE3-B/DE3-C
+    this.addSuspendedDeck(
+      [-2.8, 137.4, -120.0],
+      [2.6, 0.4, 2.4],
+      this.mats.rustBrown,
+      165.0,
+      'Lower Deposit Recovery Plate REC-DE',
+    );
+    this.addLedgeVisualTrim([-4.0, 137.61, -118.78], [-1.6, 137.61, -118.78], 'auto');
+
     // DE4: Suspended Salvage Crane Deck (top = 143.85m)
     this.addSuspendedDeck(
       [-2.8, 143.6, -128.4],
-      [5.2, 0.5, 4.6],
+      [4.8, 0.5, 4.4],
       this.mats.scrapPlate,
       165.0,
       'Salvage Crane Deck DE4',
     );
-    this.addLedgeVisualTrim([-5.1, 143.86, -126.08], [-0.5, 143.86, -126.08], 'auto');
+    this.addLedgeVisualTrim([-4.9, 143.86, -126.18], [-0.7, 143.86, -126.18], 'auto');
 
-    // DE5: High-Altitude Narrow Steel Sky-Beam heading East (+X, width 0.36m, flush with DE4 east edge -0.2)
-    this.addBlock([2.2, 143.71, -128.4], [4.8, 0.28, 0.36], 'rusted_steel', {
+    // PHASE 8.2 ALTERNATIVE ROUTE (DE-ALT): West Scrap-Dive Express from DE4 -> DE7-D!
+    // Bypasses DE5/DE6/DE7-A/B/C via compact salvage perches & precision cyan bar over the west void
+    this.addSuspendedDeck(
+      [-7.8, 145.6, -128.4],
+      [2.2, 0.4, 2.2],
+      this.mats.containerOrange,
+      165.0,
+      'Deposit Shortcut Perch DE-ALT1',
+    );
+    this.addLedgeVisualTrim([-6.68, 145.81, -129.3], [-6.68, 145.81, -127.5], 'precision');
+    this.addOverheadBar(
+      [-9.3, 149.1, -131.8],
+      [-6.3, 149.1, -131.8],
+      'precision',
+      'Deposit Shortcut Bar DE-ALT2',
+      165.0,
+    );
+    this.addSuspendedDeck(
+      [-9.6, 150.7, -134.8],
+      [2.2, 0.4, 2.2],
+      this.mats.containerOrange,
+      165.0,
+      'Deposit Shortcut Perch DE-ALT3',
+    );
+    this.addLedgeVisualTrim([-10.6, 150.91, -133.68], [-8.6, 150.91, -133.68], 'precision');
+
+    // DE5: High-Altitude Narrow Steel Sky-Beam heading East (+X, width 0.36m, flush with DE4 east edge -0.4)
+    this.addBlock([2.1, 143.71, -128.4], [5.0, 0.28, 0.36], 'rusted_steel', {
       narrow: true,
       label: 'Last Deposit Sky-Beam DE5',
       matOverride: this.mats.oxidizedSteel,
@@ -1282,12 +1396,12 @@ export class TheDiscardedBuilder {
     // DE7-A: High Ledge Platform heading North (-Z, top = 148.35m, dy = +2.35m manual ledge mantle!)
     this.addSuspendedDeck(
       [7.4, 148.1, -133.4],
-      [3.8, 0.5, 3.6],
+      [3.2, 0.5, 3.2],
       this.mats.containerRed,
       165.0,
       'Deposit Upper Ledge DE7-A',
     );
-    this.addLedgeVisualTrim([5.7, 148.36, -131.58], [9.1, 148.36, -131.58], 'auto');
+    this.addLedgeVisualTrim([6.0, 148.36, -131.78], [8.8, 148.36, -131.78], 'auto');
 
     // DE7-B -> DE7-C: Final Precision-to-Amber Launch Pair heading West (-X)
     this.addOverheadBar(
@@ -1298,8 +1412,8 @@ export class TheDiscardedBuilder {
       165.0,
     );
     this.addOverheadBar(
-      [-0.5, 152.5, -135.4],
-      [-0.5, 152.5, -131.4],
+      [-0.5, 152.9, -135.4],
+      [-0.5, 152.9, -131.4],
       'auto',
       'Apex Launch Bar DE7-C',
       165.0,
@@ -1308,12 +1422,12 @@ export class TheDiscardedBuilder {
     // DE7-D: Suspended Stepped Landing (top = 153.05m)
     this.addSuspendedDeck(
       [-5.2, 152.8, -133.4],
-      [4.6, 0.5, 4.2],
+      [3.8, 0.5, 3.6],
       this.mats.scrapPlate,
       165.0,
       'Apex Approach Deck DE7-D',
     );
-    this.addLedgeVisualTrim([-2.88, 153.06, -135.2], [-2.88, 153.06, -131.6], 'auto');
+    this.addLedgeVisualTrim([-3.28, 153.06, -134.9], [-3.28, 153.06, -131.9], 'auto');
 
     // DE7-E: Final Manual Ledge-Mantle Step (top = 155.35m, dy = +2.3m from DE7-D)
     // Supported cleanly by cantilevered steel girders bolted to DE8 (zero chains in Apex camera sightline!)

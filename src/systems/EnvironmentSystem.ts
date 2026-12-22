@@ -422,6 +422,37 @@ export class EnvironmentSystem {
       cableCeilingY: 289.5,
       addCageRailings: false,
     });
+
+    // 8. Phase 8 Section E: Alternate Ascension Shaft Cross-Shuttle (connects ME4 west toward ME9/ME10!)
+    this.addMovingPlatform({
+      id: 'M_SHAFT_SHUTTLE',
+      label: 'Ascension Shaft Cross-Shuttle',
+      mode: 'patrol',
+      startPos: [5.4, 260.4, -206.6],
+      endPos: [-1.0, 265.2, -202.2],
+      size: [2.8, 0.34, 2.8],
+      surface: 'rusted_steel',
+      speed: 2.2,
+      pauseDuration: 1.6,
+      initialProgress: 0.25,
+      cableCeilingY: 289.5,
+      addCageRailings: false,
+    });
+
+    // 9. Phase 8 Section E: Telegraphed Exhaust Steam Vent across narrow beam ME3 midpoint
+    this.addSteamVent({
+      id: 'M_STEAM_E',
+      label: 'Ascension Shaft Exhaust Vent',
+      origin: [5.3, 257.85, -212.5],
+      dir: [0, 0, 1],
+      range: 3.8,
+      radius: 0.9,
+      pushAccel: 3.3,
+      safeDuration: 4.4,
+      warnDuration: 1.4,
+      burstDuration: 1.6,
+      initialOffset: 0.8,
+    });
   }
 
   // ===========================================================================

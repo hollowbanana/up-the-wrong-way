@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+`import * as THREE from 'three';
 import type { PhysicsWorld } from '../physics/PhysicsWorld';
 import type { RendererManager } from '../rendering/RendererManager';
 import type { SurfaceCatchSystem } from '../systems/SurfaceCatchSystem';
@@ -277,6 +277,7 @@ export class AboveEverythingBuilder {
     surface: SurfaceType,
     mat: THREE.MeshStandardMaterial,
     options?: {
+      narrow?: boolean;
       withRockUnderbody?: number;
       withMonolithColumn?: number;
       withTrimLedge?: 'north' | 'south' | 'east' | 'west';
@@ -292,7 +293,7 @@ export class AboveEverythingBuilder {
     this.physics.createStaticBox(
       { x: pos[0], y: pos[1], z: pos[2] },
       { x: size[0] * 0.5, y: size[1] * 0.5, z: size[2] * 0.5 },
-      { surface, climbable: true, label },
+      { surface, climbable: true, narrow: options?.narrow, label },
     );
 
     const topY = pos[1] + size[1] * 0.5;
@@ -630,75 +631,87 @@ export class AboveEverythingBuilder {
     });
 
     // AEA3: Weathered Steel Survey Platform (East +X, top = 406.35m, dy = +1.10m jump)
-    this.addPlatformBox([6.4, 406.0, -434.0], [4.8, 0.7, 4.6], 'Survey Platform AEA3', 'rusted_steel', this.mats.weatheredMetal, {
+    this.addPlatformBox([6.4, 406.0, -434.0], [3.6, 0.7, 3.6], 'Survey Platform AEA3', 'rusted_steel', this.mats.weatheredMetal, {
       withMonolithColumn: 12,
       withTrimLedge: 'west',
     });
 
     // AEA4: Upper Rock Buttress (East +X, top = 408.45m, dy = +2.10m mantle)
-    this.addPlatformBox([11.8, 408.1, -434.0], [4.8, 0.7, 4.8], 'Rock Buttress AEA4', 'concrete', this.mats.alpineRock, {
+    this.addPlatformBox([11.8, 408.1, -434.0], [3.8, 0.7, 3.8], 'Rock Buttress AEA4', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 22,
       withTrimLedge: 'west',
     });
-    this.addWindClothMarker([13.6, 408.45, -432.4], 2.5);
+    this.addWindClothMarker([13.2, 408.45, -432.6], 2.5);
 
     // AEA5 -> AEA6: Overhead Steel Survey Bars heading North (-Z)
-    this.addOverheadBar([10.0, 411.2, -438.6], [13.6, 411.2, -438.6], 'auto', 'Cloudline Survey Bar AEA5');
-    this.addOverheadBar([10.0, 412.6, -442.7], [13.6, 412.6, -442.7], 'precision', 'Cloudline Precision Bar AEA6');
+    this.addOverheadBar([10.0, 411.6, -438.6], [13.6, 411.6, -438.6], 'auto', 'Cloudline Survey Bar AEA5');
+    this.addOverheadBar([10.0, 413.3, -442.4], [13.6, 413.3, -442.4], 'precision', 'Cloudline Precision Bar AEA6');
 
     // AEA7: Cloud-Piercing Observation Deck (top = 413.45m)
-    this.addPlatformBox([11.8, 413.1, -447.8], [5.6, 0.7, 5.2], 'Observation Deck AEA7', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([11.8, 413.1, -447.8], [5.0, 0.7, 4.8], 'Observation Deck AEA7', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 20,
       withTrimLedge: 'south',
     });
-    this.addBrokenObservationFrame([11.8, 413.45, -449.9], 4.6, 3.2, 0);
+    this.addBrokenObservationFrame([11.8, 413.45, -449.8], 4.4, 3.2, 0);
 
-    // AEA8: Narrow Weathered Metal Catwalk Beam heading West (-X)
-    this.addPlatformBox([6.1, 413.3, -447.8], [5.8, 0.4, 0.56], 'Cloudline Metal Beam AEA8', 'rusted_steel', this.mats.weatheredMetal);
+    // AEA8: Narrow Weathered Metal Catwalk Beam heading West (-X, narrow: true!)
+    this.addPlatformBox([6.1, 413.3, -447.8], [6.4, 0.4, 0.48], 'Cloudline Metal Beam AEA8', 'rusted_steel', this.mats.weatheredMetal, {
+      narrow: true,
+    });
 
     // AEA9: Cold Granite Outcrop (West -X, top = 415.55m, dy = +2.05m mantle)
-    this.addPlatformBox([0.6, 415.2, -447.8], [5.0, 0.7, 4.8], 'Granite Outcrop AEA9', 'concrete', this.mats.alpineRock, {
+    this.addPlatformBox([0.6, 415.2, -447.8], [4.2, 0.7, 4.0], 'Granite Outcrop AEA9', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 24,
       withTrimLedge: 'east',
     });
 
     // AEA10: Fractured Stone Pillar (North -Z, top = 417.65m, dy = +2.10m mantle)
-    this.addPlatformBox([0.6, 417.3, -454.2], [4.8, 0.7, 4.6], 'Fractured Stone Pillar AEA10', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([0.6, 417.3, -454.2], [3.6, 0.7, 3.6], 'Fractured Stone Pillar AEA10', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 16,
       withTrimLedge: 'south',
     });
 
-    // AEA11: Broken Suspension Bridge Anchor (West -X, top = 418.75m, dy = +1.10m jump, gap 1.8m)
-    this.addPlatformBox([-6.0, 418.4, -454.2], [4.8, 0.7, 4.6], 'Broken Bridge Anchor AEA11', 'concrete', this.mats.monolithStone, {
+    // PHASE 8.2 EXPOSED PRECISION VARIETY (replaces repetitive 4-box stone mantle chain AEA9->AEA12!):
+    // Precision survey bar AEA11-BAR spanning the chasm from AEA10 -> compact exposed rock needle AEA11b!
+    this.addOverheadBar([-3.0, 420.5, -456.0], [-3.0, 420.5, -452.4], 'precision', 'Broken Bridge Precision Bar AEA11-BAR');
+    this.addPlatformBox([-6.4, 419.0, -454.2], [2.8, 0.7, 2.8], 'Exposed Spire Needle AEA11b', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 22,
       withTrimLedge: 'east',
+      trimKind: 'precision',
     });
-    this.addStoneMonolithPillar([-8.0, 418.75, -456.0], 0.9, 4.2, 0, 0.08);
+    this.addStoneMonolithPillar([-8.1, 419.35, -455.8], 0.7, 4.0, 0, 0.08);
 
-    // AEA12: Cloudline Monolith Step (North -Z, top = 420.85m, dy = +2.10m mantle)
-    this.addPlatformBox([-6.0, 420.5, -460.8], [4.8, 0.7, 4.6], 'Cloudline Monolith Step AEA12', 'concrete', this.mats.alpineRock, {
+    // AEA12: Cloudline Monolith Step (North -Z, top = 420.85m, dy = +1.5m crisp jump/mantle)
+    this.addPlatformBox([-6.0, 420.5, -460.8], [3.8, 0.7, 3.8], 'Cloudline Monolith Step AEA12', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 25,
       withTrimLedge: 'south',
     });
 
     // AEA13 -> AEA14: Twin Overhead Bars heading North (-Z)
-    this.addOverheadBar([-7.8, 423.6, -465.4], [-4.2, 423.6, -465.4], 'auto', 'Mist Span Bar AEA13');
-    this.addOverheadBar([-7.8, 425.0, -469.5], [-4.2, 425.0, -469.5], 'precision', 'Upper Cloudline Bar AEA14');
+    this.addOverheadBar([-7.8, 424.0, -465.4], [-4.2, 424.0, -465.4], 'auto', 'Mist Span Bar AEA13');
+    this.addOverheadBar([-7.8, 425.7, -469.5], [-4.2, 425.7, -469.5], 'precision', 'Upper Cloudline Bar AEA14');
+
+    // PHASE 8.2 FALL-RECOVERY: Lower mountain ledge beneath AEA13-AEA14 mist span
+    this.addPlatformBox([-6.0, 420.2, -467.4], [2.4, 0.5, 2.2], 'Lower Cloudline Recovery Ledge REC-AEA', 'concrete', this.mats.alpineRockDark, {
+      withRockUnderbody: 14,
+      withTrimLedge: 'south',
+      trimKind: 'precision',
+    });
 
     // AEA15: High Cloudline Landing (top = 425.85m)
-    this.addPlatformBox([-6.0, 425.5, -474.6], [5.4, 0.7, 5.2], 'High Cloudline Landing AEA15', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-6.0, 425.5, -474.6], [4.6, 0.7, 4.4], 'High Cloudline Landing AEA15', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 26,
       withTrimLedge: 'south',
     });
 
-    // AEA16: Granite Step East (East +X, top = 427.95m, dy = +2.10m mantle)
-    this.addPlatformBox([-0.6, 427.6, -474.6], [4.8, 0.7, 4.8], 'Granite Step AEA16', 'concrete', this.mats.alpineRock, {
+    // AEA16: Narrow Granite Spur East (East +X, top = 427.95m, dy = +2.10m mantle, compact & offset)
+    this.addPlatformBox([-0.6, 427.6, -473.8], [3.4, 0.7, 3.4], 'Granite Step AEA16', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 24,
       withTrimLedge: 'west',
     });
 
-    // AEA17: Broken Peaks Approach (East +X, top = 430.05m, dy = +2.10m mantle)
-    this.addPlatformBox([4.8, 429.7, -474.6], [5.0, 0.7, 4.8], 'Broken Peaks Approach AEA17', 'concrete', this.mats.alpineRock, {
+    // AEA17: Broken Peaks Approach (East +X, diagonal leap, top = 429.95m)
+    this.addPlatformBox([4.8, 429.6, -475.2], [3.8, 0.7, 3.8], 'Broken Peaks Approach AEA17', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 28,
       withTrimLedge: 'west',
     });
@@ -714,7 +727,7 @@ export class AboveEverythingBuilder {
   // suspended stone slab (EnvironmentSystem), long jumps & canyon swing chain.
   // ===========================================================================
   private buildSectionB_TheBrokenPeaks(): void {
-    // AEB1: Broken Peaks Base Ridge (North -Z from AEA17, top = 431.2m, dy = +1.15m jump)
+    // AEB1: Broken Peaks Base Ridge (North -Z from AEA17, top = 431.2m, dy = +1.25m jump)
     this.addPlatformBox([4.8, 430.8, -482.0], [7.4, 0.8, 6.8], 'Broken Peaks Base AEB1', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 34,
       withTrimLedge: 'south',
@@ -738,29 +751,46 @@ export class AboveEverythingBuilder {
     signB.rotation.y = -0.62;
     this.root.add(signB);
 
-    // AEB2: Narrow Knife-Edge Stone Ridge heading North (-Z)
-    this.addPlatformBox([4.8, 431.2, -488.6], [0.58, 0.4, 6.4], 'Knife-Edge Ridge AEB2', 'concrete', this.mats.alpineRockDark);
+    // AEB2: Narrow Knife-Edge Stone Ridge heading North (-Z, narrow: true!)
+    this.addPlatformBox([4.8, 431.2, -488.6], [0.46, 0.4, 6.4], 'Knife-Edge Ridge AEB2', 'concrete', this.mats.alpineRockDark, {
+      narrow: true,
+    });
 
     // AEB3: First Separated Peak Ledge (North -Z, top = 433.5m, dy = +2.10m mantle)
-    this.addPlatformBox([4.8, 433.1, -494.6], [5.2, 0.8, 4.8], 'Separated Peak Ledge AEB3', 'concrete', this.mats.alpineRock, {
+    this.addPlatformBox([4.8, 433.1, -494.6], [4.2, 0.8, 4.0], 'Separated Peak Ledge AEB3', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 36,
       withTrimLedge: 'south',
     });
 
-    // AEB4: Separated Spire West (West -X, gap 2.3m, top = 434.5m, dy = +1.0m jump)
-    this.addPlatformBox([-2.4, 434.1, -494.6], [4.6, 0.8, 4.6], 'Separated Spire AEB4', 'concrete', this.mats.alpineRock, {
+    // PHASE 8.2 ALTERNATIVE ROUTE (AEB-ALT): Exposed East Cliffside Sky-Line from AEB3 -> AEB12!
+    // Skips the long West loop (AEB4..AEB11) via tiny rock needles and two high-exposure Cyan precision bars!
+    this.addPlatformBox([8.8, 435.2, -499.0], [2.4, 0.8, 2.4], 'Cliffside Spire Needle AEB-ALT1', 'concrete', this.mats.alpineRockDark, {
+      withRockUnderbody: 24,
+      withTrimLedge: 'south',
+      trimKind: 'precision',
+    });
+    this.addOverheadBar([7.4, 439.0, -503.0], [10.4, 439.0, -503.0], 'precision', 'Cliffside Sky Bar AEB-ALT2');
+    this.addPlatformBox([9.0, 441.2, -506.4], [2.4, 0.8, 2.4], 'Cliffside Spire Needle AEB-ALT3', 'concrete', this.mats.alpineRockDark, {
+      withRockUnderbody: 28,
+      withTrimLedge: 'south',
+      trimKind: 'precision',
+    });
+    this.addOverheadBar([7.4, 445.2, -509.4], [10.4, 445.2, -509.4], 'precision', 'Cliffside Vault Bar AEB-ALT4');
+
+    // AEB4: Separated Spire West (West -X, compact 3.4m spire, top = 434.5m, dy = +1.0m jump)
+    this.addPlatformBox([-2.2, 434.1, -494.6], [3.4, 0.8, 3.4], 'Separated Spire AEB4', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 38,
       withTrimLedge: 'east',
     });
 
-    // AEB5: Western Crag Ledge (West -X, gap 2.6m, top = 435.2m, dy = +0.7m long jump)
-    this.addPlatformBox([-9.6, 434.8, -494.6], [4.6, 0.8, 4.6], 'Western Crag AEB5', 'concrete', this.mats.alpineRock, {
+    // AEB5: Western Crag Ledge (West -X, compact 3.4m crag, top = 435.2m, dy = +0.7m long jump)
+    this.addPlatformBox([-9.2, 434.8, -494.6], [3.6, 0.8, 3.6], 'Western Crag AEB5', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 40,
       withTrimLedge: 'east',
     });
 
     // AEB6: Overhang Rock Shelf (North -Z, top = 437.3m, dy = +2.10m mantle)
-    this.addPlatformBox([-9.6, 436.9, -501.2], [4.8, 0.8, 4.6], 'Overhang Rock Shelf AEB6', 'concrete', this.mats.alpineRock, {
+    this.addPlatformBox([-9.6, 436.9, -501.2], [4.0, 0.8, 4.0], 'Overhang Rock Shelf AEB6', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 34,
       withTrimLedge: 'south',
     });
@@ -773,56 +803,62 @@ export class AboveEverythingBuilder {
     this.addDecorativeRockFormation([-0.5, 443, -507.6], 5.0, 26, 2.1, -0.14);
 
     // AEB8: North Peak Buttress (North -Z past suspended slab, top = 440.3m, dy = +2.08m mantle)
-    this.addPlatformBox([-9.6, 439.9, -513.8], [5.0, 0.8, 4.8], 'North Peak Buttress AEB8', 'concrete', this.mats.alpineRock, {
+    this.addPlatformBox([-9.6, 439.9, -513.8], [4.4, 0.8, 4.2], 'North Peak Buttress AEB8', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 38,
       withTrimLedge: 'south',
     });
 
     // AEB9 -> AEB10 -> AEB11: Exposed 3-Bar Canyon Swing Chain heading East (+X)
-    this.addOverheadBar([-5.0, 443.1, -515.6], [-5.0, 443.1, -512.0], 'auto', 'Chasm Bar AEB9');
-    this.addOverheadBar([-0.8, 444.5, -515.6], [-0.8, 444.5, -512.0], 'precision', 'Chasm Precision Bar AEB10');
-    this.addOverheadBar([3.4, 445.9, -515.6], [3.4, 445.9, -512.0], 'auto', 'East Peak Bar AEB11');
+    this.addOverheadBar([-5.0, 443.4, -515.6], [-5.0, 443.4, -512.0], 'auto', 'Chasm Bar AEB9');
+    this.addOverheadBar([-0.8, 445.0, -515.6], [-0.8, 445.0, -512.0], 'precision', 'Chasm Precision Bar AEB10');
+    this.addOverheadBar([3.4, 446.65, -515.6], [3.4, 446.65, -512.0], 'auto', 'East Peak Bar AEB11');
+
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Compact lower rock shelf beneath AEB10 canyon swing
+    this.addPlatformBox([-0.8, 440.0, -513.8], [2.4, 0.5, 2.2], 'Lower Crag Recovery Shelf REC-AEB', 'concrete', this.mats.alpineRockDark, {
+      withRockUnderbody: 14,
+      withTrimLedge: 'west',
+      trimKind: 'precision',
+    });
 
     // AEB12: Eastern Peak Landing (top = 446.8m)
-    this.addPlatformBox([9.2, 446.4, -513.8], [5.8, 0.8, 5.4], 'Eastern Peak Landing AEB12', 'concrete', this.mats.alpineRock, {
+    this.addPlatformBox([9.2, 446.4, -513.8], [5.2, 0.8, 4.8], 'Eastern Peak Landing AEB12', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 42,
       withTrimLedge: 'west',
     });
-    this.addAnemometerMast([11.4, 446.8, -515.6], 3.8);
+    this.addAnemometerMast([11.2, 446.8, -515.4], 3.8);
 
-    // AEB13: Rock Overhang Ledge (North -Z, top = 448.9m, dy = +2.10m mantle)
-    this.addPlatformBox([9.2, 448.5, -520.2], [4.8, 0.8, 4.6], 'Rock Overhang Ledge AEB13', 'concrete', this.mats.alpineRock, {
-      withRockUnderbody: 36,
-      withTrimLedge: 'south',
-    });
+    // AEB13b: Precision Survey Bar replacing repetitive double box-mantle (North -Z from AEB12 -> AEB14!)
+    this.addOverheadBar([7.4, 450.2, -519.6], [11.0, 450.2, -519.6], 'precision', 'Spire Vault Bar AEB13b');
 
-    // AEB14: High Peak Step (North -Z, top = 451.0m, dy = +2.10m mantle)
-    this.addPlatformBox([9.2, 450.6, -526.6], [4.8, 0.8, 4.6], 'High Peak Step AEB14', 'concrete', this.mats.alpineRock, {
+    // AEB14: High Peak Spire (North -Z, compact 3.6m landing, top = 451.0m)
+    this.addPlatformBox([9.2, 450.6, -526.6], [3.8, 0.8, 3.8], 'High Peak Spire AEB14', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 38,
       withTrimLedge: 'south',
     });
 
-    // AEB15: Narrow Fractured Bridge Beam heading West (-X)
-    this.addPlatformBox([3.4, 451.0, -526.6], [6.6, 0.4, 0.55], 'Fractured Bridge Beam AEB15', 'rusted_steel', this.mats.weatheredMetal);
+    // AEB15: Narrow Fractured Bridge Beam heading West (-X, narrow: true!)
+    this.addPlatformBox([3.4, 451.0, -526.6], [7.2, 0.4, 0.46], 'Fractured Bridge Beam AEB15', 'rusted_steel', this.mats.weatheredMetal, {
+      narrow: true,
+    });
 
     // AEB16: Suspended Stone Pillar (West -X, top = 453.3m, dy = +2.10m mantle)
-    this.addPlatformBox([-2.6, 452.9, -526.6], [5.0, 0.8, 4.8], 'Suspended Stone Pillar AEB16', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-2.6, 452.9, -526.6], [4.0, 0.8, 4.0], 'Suspended Stone Pillar AEB16', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 32,
       withTrimLedge: 'east',
     });
 
     // AEB17 -> AEB18: Twin Overhead Bars heading North (-Z)
-    this.addOverheadBar([-4.4, 456.1, -531.2], [-0.8, 456.1, -531.2], 'precision', 'Spire Precision Bar AEB17');
-    this.addOverheadBar([-4.4, 457.6, -535.4], [-0.8, 457.6, -535.4], 'auto', 'Altar Approach Bar AEB18');
+    this.addOverheadBar([-4.4, 456.5, -531.2], [-0.8, 456.5, -531.2], 'precision', 'Spire Precision Bar AEB17');
+    this.addOverheadBar([-4.4, 458.3, -535.4], [-0.8, 458.3, -535.4], 'auto', 'Altar Approach Bar AEB18');
 
     // AEB19: Altar Approach Shelf (top = 458.5m)
-    this.addPlatformBox([-2.6, 458.1, -540.6], [5.4, 0.8, 5.0], 'Altar Approach Shelf AEB19', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-2.6, 458.1, -540.6], [4.4, 0.8, 4.2], 'Altar Approach Shelf AEB19', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 36,
       withTrimLedge: 'south',
     });
 
     // AEB20: Carved Stone Steps (North -Z, top = 460.6m, dy = +2.10m mantle)
-    this.addPlatformBox([-2.6, 460.2, -546.8], [5.2, 0.8, 4.6], 'Carved Stone Steps AEB20', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-2.6, 460.2, -546.8], [4.2, 0.8, 4.0], 'Carved Stone Steps AEB20', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 20,
       withTrimLedge: 'south',
     });
@@ -867,41 +903,47 @@ export class AboveEverythingBuilder {
     this.addStoneMonolithPillar([0.8, 462.0, -557.0], 0.85, 4.6, 0, -0.05);
     this.addWindClothMarker([1.2, 462.0, -551.2], 2.8);
 
-    // AEC2: Wind-Exposed Bridge East (+X)
-    this.addPlatformBox([5.2, 462.0, -554.0], [7.4, 0.4, 1.15], 'Wind-Exposed Bridge AEC2', 'rusted_steel', this.mats.weatheredMetal);
+    // AEC2: Wind-Exposed Bridge East (+X, narrow: true!)
+    this.addPlatformBox([5.2, 462.0, -554.0], [7.4, 0.4, 0.85], 'Wind-Exposed Bridge AEC2', 'rusted_steel', this.mats.weatheredMetal, {
+      narrow: true,
+    });
     this.addWindClothMarker([5.2, 462.2, -554.5], 2.4);
 
     // AEC3: Eastern Observation Tower Base (East +X, top = 464.2m, dy = +2.0m mantle)
-    this.addPlatformBox([11.8, 463.8, -554.0], [5.6, 0.8, 5.4], 'Observation Tower Base AEC3', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([11.8, 463.8, -554.0], [4.8, 0.8, 4.8], 'Observation Tower Base AEC3', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 28,
       withTrimLedge: 'west',
     });
-    this.addBrokenObservationFrame([14.1, 464.2, -554.0], 4.4, 4.2, Math.PI * 0.5);
+    this.addBrokenObservationFrame([13.8, 464.2, -554.0], 4.2, 4.2, Math.PI * 0.5);
 
-    // AEC4: Observation Tower Mid-Ledge (North -Z, top = 466.3m, dy = +2.10m mantle)
-    this.addPlatformBox([11.8, 465.9, -560.4], [4.8, 0.8, 4.6], 'Observation Tower Mid AEC4', 'concrete', this.mats.monolithStone, {
-      withMonolithColumn: 24,
-      withTrimLedge: 'south',
+    // PHASE 8.2 COMBINATION (breaks repetitive 3-box straight mantle AEC3->AEC5!):
+    // Narrow wind-exposed steel beam -> running jump into Cyan Precision Survey Bar AEC4-BAR -> AEC5!
+    this.addPlatformBox([11.8, 464.3, -558.4], [0.44, 0.4, 4.2], 'Wind Tower Beam AEC4a', 'rusted_steel', this.mats.weatheredMetal, {
+      narrow: true,
     });
+    this.addOverheadBar([10.0, 467.8, -562.4], [13.6, 467.8, -562.4], 'precision', 'Wind Tower Precision Bar AEC4-BAR');
 
-    // AEC5: Observation Tower Upper Deck (North -Z, top = 468.4m, dy = +2.10m mantle)
-    this.addPlatformBox([11.8, 468.0, -566.6], [5.0, 0.8, 4.8], 'Observation Tower Upper AEC5', 'concrete', this.mats.monolithStone, {
+    // AEC5: Observation Tower Upper Deck (North -Z, compact 4.0m, top = 468.4m)
+    this.addPlatformBox([11.8, 468.0, -566.6], [4.0, 0.8, 4.0], 'Observation Tower Upper AEC5', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 26,
       withTrimLedge: 'south',
     });
-    this.addAnemometerMast([13.6, 468.4, -568.2], 4.2);
+    this.addAnemometerMast([13.4, 468.4, -568.0], 4.2);
 
     // AEC6 -> AEC7: Overhead Metal Frame Bars heading West (-X) between towers
-    this.addOverheadBar([7.2, 471.2, -568.4], [7.2, 471.2, -564.8], 'auto', 'Altar Span Bar AEC6');
-    this.addOverheadBar([3.0, 472.6, -568.4], [3.0, 472.6, -564.8], 'precision', 'Wind Altar Precision Bar AEC7');
+    this.addOverheadBar([7.2, 471.6, -568.4], [7.2, 471.6, -564.8], 'auto', 'Altar Span Bar AEC6');
+    this.addOverheadBar([3.0, 473.3, -568.4], [3.0, 473.3, -564.8], 'precision', 'Wind Altar Precision Bar AEC7');
+
+    // PHASE 8.2 FALL-RECOVERY: Lower altar steel support bar beneath AEC6-AEC7 crosswind span
+    this.addOverheadBar([5.1, 468.0, -568.2], [5.1, 468.0, -565.0], 'auto', 'Lower Altar Recovery Bar REC-AEC');
 
     // AEC8: Central Wind Altar Platform (top = 473.5m)
-    this.addPlatformBox([-2.6, 473.1, -566.6], [6.0, 0.8, 5.6], 'Central Wind Altar AEC8', 'concrete', this.mats.monolithStonePale, {
+    this.addPlatformBox([-2.6, 473.1, -566.6], [5.4, 0.8, 5.2], 'Central Wind Altar AEC8', 'concrete', this.mats.monolithStonePale, {
       withMonolithColumn: 30,
       withTrimLedge: 'east',
     });
-    this.addStoneMonolithPillar([-2.6, 473.5, -569.0], 1.1, 6.2, -0.05, 0);
-    this.addWindClothMarker([-5.1, 473.5, -564.4], 2.8);
+    this.addStoneMonolithPillar([-2.6, 473.5, -568.8], 1.1, 6.2, -0.05, 0);
+    this.addWindClothMarker([-4.9, 473.5, -564.4], 2.8);
 
     // AEC9 is the EnvironmentSystem moving vertical stone lift at [-9.2, 473.5..478.2, -566.6]
     // Overhead stone gantry frame for AEC9 lift cables
@@ -910,40 +952,42 @@ export class AboveEverythingBuilder {
     this.root.add(liftGantry);
 
     // AEC10: Western Wind Spire (North/South step from lift top 478.42m -> 480.2m, dy = +1.78m mantle!)
-    this.addPlatformBox([-9.2, 479.8, -560.2], [5.2, 0.8, 4.8], 'Western Wind Spire AEC10', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-9.2, 479.8, -560.2], [4.4, 0.8, 4.2], 'Western Wind Spire AEC10', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 32,
       withTrimLedge: 'north',
     });
 
-    // AEC11: Wind-Exposed Narrow Metal Bridge South (+Z)
-    this.addPlatformBox([-9.2, 480.3, -553.6], [0.58, 0.4, 6.4], 'Wind-Exposed Bridge AEC11', 'rusted_steel', this.mats.weatheredMetal);
+    // AEC11: Wind-Exposed Narrow Metal Bridge South (+Z, narrow: true!)
+    this.addPlatformBox([-9.2, 480.3, -553.6], [0.48, 0.4, 6.8], 'Wind-Exposed Bridge AEC11', 'rusted_steel', this.mats.weatheredMetal, {
+      narrow: true,
+    });
     this.addWindClothMarker([-9.6, 480.5, -553.6], 2.5);
 
     // AEC12: Broken Observatory Deck (South +Z, top = 482.6m, dy = +2.10m mantle)
-    this.addPlatformBox([-9.2, 482.2, -547.8], [5.2, 0.8, 4.8], 'Broken Observatory AEC12', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-9.2, 482.2, -547.8], [4.4, 0.8, 4.2], 'Broken Observatory AEC12', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 30,
       withTrimLedge: 'north',
     });
-    this.addBrokenObservationFrame([-9.2, 482.6, -545.8], 4.4, 3.6, 0);
+    this.addBrokenObservationFrame([-9.2, 482.6, -546.0], 4.0, 3.6, 0);
 
-    // AEC13: Suspended Monolith Slab (East +X, gap 1.6m, top = 483.8m, dy = +1.2m jump)
-    this.addPlatformBox([-2.6, 483.4, -547.8], [4.8, 0.8, 4.8], 'Suspended Monolith AEC13', 'concrete', this.mats.monolithStonePale, {
+    // AEC13: Suspended Monolith Slab (East +X, compact 3.4m, top = 483.8m, dy = +1.2m jump)
+    this.addPlatformBox([-2.6, 483.4, -547.8], [3.6, 0.8, 3.6], 'Suspended Monolith AEC13', 'concrete', this.mats.monolithStonePale, {
       withMonolithColumn: 16,
       withTrimLedge: 'west',
     });
 
     // AEC14 -> AEC15: Twin Overhead Bars heading North (-Z) over the Central Altar Void
-    this.addOverheadBar([-4.4, 486.6, -552.4], [-0.8, 486.6, -552.4], 'auto', 'High Altar Bar AEC14');
-    this.addOverheadBar([-4.4, 488.1, -556.5], [-0.8, 488.1, -556.5], 'precision', 'Altar Capstone Bar AEC15');
+    this.addOverheadBar([-4.4, 487.0, -552.4], [-0.8, 487.0, -552.4], 'auto', 'High Altar Bar AEC14');
+    this.addOverheadBar([-4.4, 488.8, -556.5], [-0.8, 488.8, -556.5], 'precision', 'Altar Capstone Bar AEC15');
 
     // AEC16: Upper Altar Capstone (top = 489.0m)
-    this.addPlatformBox([-2.6, 488.6, -561.8], [5.4, 0.8, 5.0], 'Upper Altar Capstone AEC16', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-2.6, 488.6, -561.8], [4.4, 0.8, 4.2], 'Upper Altar Capstone AEC16', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 12,
       withTrimLedge: 'south',
     });
 
     // AEC17: Altar Exit Ledge (North -Z, top = 491.1m, dy = +2.10m mantle)
-    this.addPlatformBox([-2.6, 490.7, -568.2], [5.0, 0.8, 4.6], 'Altar Exit Ledge AEC17', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-2.6, 490.7, -568.2], [4.2, 0.8, 4.0], 'Altar Exit Ledge AEC17', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 28,
       withTrimLedge: 'south',
     });
@@ -983,86 +1027,105 @@ export class AboveEverythingBuilder {
     signD.rotation.y = 0.6;
     this.root.add(signD);
 
-    // AED2: Long Solitary Narrow Stone Spine heading North (-Z) into open sky
-    this.addPlatformBox([-2.6, 493.1, -583.4], [0.48, 0.4, 7.6], 'Solitary Stone Spine AED2', 'concrete', this.mats.monolithStone);
+    // AED2: Long Solitary Narrow Stone Spine heading North (-Z, narrow: true!)
+    this.addPlatformBox([-2.6, 493.1, -583.4], [0.44, 0.4, 7.6], 'Solitary Stone Spine AED2', 'concrete', this.mats.monolithStone, {
+      narrow: true,
+    });
 
-    // AED3: First Isolated Resting Platform (North -Z, gap 2.5m, top = 494.5m, dy = +1.2m jump)
-    this.addPlatformBox([-2.6, 494.1, -592.0], [4.6, 0.8, 4.6], 'Isolated Resting Platform AED3', 'concrete', this.mats.monolithStonePale, {
+    // AED3: First Isolated Resting Platform (North -Z, compact 3.4m, top = 494.5m, dy = +1.2m jump)
+    this.addPlatformBox([-2.6, 494.1, -592.0], [3.6, 0.8, 3.6], 'Isolated Resting Platform AED3', 'concrete', this.mats.monolithStonePale, {
       withRockUnderbody: 26,
       withTrimLedge: 'south',
     });
 
-    // AED4: Distant Floating Stone Slab East (East +X, gap 2.9m, top = 495.2m, dy = +0.7m momentum jump)
-    this.addPlatformBox([4.8, 494.8, -592.0], [4.4, 0.8, 4.4], 'Floating Stone Slab AED4', 'concrete', this.mats.monolithStone, {
+    // AED4: Distant Floating Stone Slab East (East +X, compact 3.4m, top = 495.2m, dy = +0.7m momentum jump)
+    this.addPlatformBox([4.4, 494.8, -592.0], [3.4, 0.8, 3.4], 'Floating Stone Slab AED4', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 20,
       withTrimLedge: 'west',
     });
 
     // AED5 -> AED6 -> AED7: Long Exposed 3-Bar Sky Swing heading North (-Z)
-    this.addOverheadBar([3.0, 498.0, -596.6], [6.6, 498.0, -596.6], 'precision', 'Silence Precision Bar AED5');
-    this.addOverheadBar([3.0, 499.4, -600.8], [6.6, 499.4, -600.8], 'auto', 'Mid-Void Swing Bar AED6');
-    this.addOverheadBar([3.0, 500.8, -605.0], [6.6, 500.8, -605.0], 'precision', 'High Void Precision Bar AED7');
+    this.addOverheadBar([3.0, 498.3, -596.6], [6.6, 498.3, -596.6], 'precision', 'Silence Precision Bar AED5');
+    this.addOverheadBar([3.0, 499.9, -600.8], [6.6, 499.9, -600.8], 'auto', 'Mid-Void Swing Bar AED6');
+    this.addOverheadBar([3.0, 501.5, -605.0], [6.6, 501.5, -605.0], 'precision', 'High Void Precision Bar AED7');
+
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Precision lower catch bar beneath AED6 sky swing
+    this.addOverheadBar([3.2, 495.4, -600.8], [6.4, 495.4, -600.8], 'precision', 'Lower Silence Recovery Bar REC-AED');
 
     // AED8: Solitary Resting Platform (top = 501.7m) with stark stone bench overlooking the Stack below
-    this.addPlatformBox([4.8, 501.3, -610.4], [5.4, 0.8, 5.2], 'Solitary Overlook AED8', 'concrete', this.mats.monolithStonePale, {
+    this.addPlatformBox([4.8, 501.3, -610.4], [5.0, 0.8, 4.8], 'Solitary Overlook AED8', 'concrete', this.mats.monolithStonePale, {
       withMonolithColumn: 22,
       withTrimLedge: 'south',
     });
     const bench = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.45, 0.58), this.mats.monolithStone);
-    bench.position.set(6.4, 501.92, -612.2);
+    bench.position.set(6.2, 501.92, -612.0);
     this.root.add(bench);
 
-    // AED9: Narrow Monolith Step West (West -X, top = 503.8m, dy = +2.10m mantle)
-    this.addPlatformBox([-1.0, 503.4, -610.4], [4.4, 0.8, 4.4], 'Monolith Step AED9', 'concrete', this.mats.monolithStone, {
+    // PHASE 8.2 ALTERNATIVE ROUTE (AED-ALT): High Silence East Void Line from AED8 -> AED14!
+    // Bypasses the West stone-pillar loop (AED9..AED13) via tiny exposed rock needles & Cyan bar!
+    this.addPlatformBox([9.0, 503.4, -614.2], [2.4, 0.8, 2.4], 'Void Line Spire AED-ALT1', 'concrete', this.mats.alpineRockDark, {
+      withRockUnderbody: 24,
+      withTrimLedge: 'south',
+      trimKind: 'precision',
+    });
+    this.addOverheadBar([7.5, 507.2, -618.0], [10.5, 507.2, -618.0], 'precision', 'Void Line Precision Bar AED-ALT2');
+    this.addPlatformBox([9.0, 509.0, -622.6], [2.4, 0.8, 2.4], 'Void Line Spire AED-ALT3', 'concrete', this.mats.alpineRockDark, {
+      withRockUnderbody: 28,
+      withTrimLedge: 'south',
+      trimKind: 'precision',
+    });
+
+    // AED9: Narrow Monolith Step West (West -X, compact 3.4m, top = 503.8m, dy = +2.10m mantle)
+    this.addPlatformBox([-1.0, 503.4, -610.4], [3.4, 0.8, 3.4], 'Monolith Step AED9', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 18,
       withTrimLedge: 'east',
     });
 
-    // AED10: Western Sky Island (West -X, gap 3.0m, top = 504.7m, dy = +0.9m long jump)
-    this.addPlatformBox([-8.4, 504.3, -610.4], [4.4, 0.8, 4.4], 'Western Sky Island AED10', 'concrete', this.mats.alpineRock, {
+    // AED10: Western Sky Island (West -X, compact 3.4m, top = 504.7m, dy = +0.9m long jump)
+    this.addPlatformBox([-8.0, 504.3, -610.4], [3.4, 0.8, 3.4], 'Western Sky Island AED10', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 28,
       withTrimLedge: 'east',
     });
 
-    // AED11: High Stone Pillar (North -Z, top = 506.8m, dy = +2.10m mantle)
-    this.addPlatformBox([-8.4, 506.4, -616.6], [4.4, 0.8, 4.4], 'High Stone Pillar AED11', 'concrete', this.mats.monolithStone, {
+    // AED11: High Stone Pillar (North -Z, compact 3.4m, top = 506.8m, dy = +2.10m mantle)
+    this.addPlatformBox([-8.4, 506.4, -616.6], [3.4, 0.8, 3.4], 'High Stone Pillar AED11', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 20,
       withTrimLedge: 'south',
     });
 
-    // AED12: Second Sky Pillar (North -Z, top = 508.9m, dy = +2.10m mantle)
-    this.addPlatformBox([-8.4, 508.5, -622.6], [4.4, 0.8, 4.4], 'Second Sky Pillar AED12', 'concrete', this.mats.monolithStone, {
+    // AED12: Second Sky Pillar (North -Z, compact 3.4m, top = 508.9m, dy = +2.10m mantle)
+    this.addPlatformBox([-8.4, 508.5, -622.6], [3.6, 0.8, 3.6], 'Second Sky Pillar AED12', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 22,
       withTrimLedge: 'south',
     });
 
-    // AED13: Ultra-Clean Narrow Steel Beam heading East (+X)
-    this.addPlatformBox([-2.0, 509.1, -622.6], [6.8, 0.4, 0.48], 'High Silence Steel Beam AED13', 'rusted_steel', this.mats.weatheredMetal);
+    // AED13: Ultra-Clean Narrow Steel Beam heading East (+X, narrow: true!)
+    this.addPlatformBox([-2.0, 509.1, -622.6], [7.2, 0.4, 0.44], 'High Silence Steel Beam AED13', 'rusted_steel', this.mats.weatheredMetal, {
+      narrow: true,
+    });
 
     // AED14: Quiet Stone Landing (East +X, top = 511.4m, dy = +2.10m mantle)
-    this.addPlatformBox([4.4, 511.0, -622.6], [4.8, 0.8, 4.8], 'Quiet Stone Landing AED14', 'concrete', this.mats.monolithStonePale, {
+    this.addPlatformBox([4.4, 511.0, -622.6], [4.2, 0.8, 4.2], 'Quiet Stone Landing AED14', 'concrete', this.mats.monolithStonePale, {
       withRockUnderbody: 24,
       withTrimLedge: 'west',
     });
 
     // AED15 -> AED16: Exposed Overhead Swing Pair heading North (-Z)
-    this.addOverheadBar([2.6, 514.2, -627.4], [6.2, 514.2, -627.4], 'precision', 'Silence Approach Bar AED15');
-    this.addOverheadBar([2.6, 515.7, -631.6], [6.2, 515.7, -631.6], 'auto', 'Horizon Swing Bar AED16');
+    this.addOverheadBar([2.6, 514.6, -627.4], [6.2, 514.6, -627.4], 'precision', 'Silence Approach Bar AED15');
+    this.addOverheadBar([2.6, 516.4, -631.6], [6.2, 516.4, -631.6], 'auto', 'Horizon Swing Bar AED16');
 
     // AED17: Isolated Overlook Platform (top = 516.6m)
-    this.addPlatformBox([4.4, 516.2, -636.8], [5.4, 0.8, 5.0], 'Isolated Overlook AED17', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([4.4, 516.2, -636.8], [4.6, 0.8, 4.4], 'Isolated Overlook AED17', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 28,
       withTrimLedge: 'south',
     });
 
-    // AED18: Ascending Stone Block 1 (North -Z, top = 518.7m, dy = +2.10m mantle)
-    this.addPlatformBox([4.4, 518.3, -643.0], [4.6, 0.8, 4.4], 'Ascending Stone Block AED18', 'concrete', this.mats.monolithStone, {
-      withMonolithColumn: 18,
-      withTrimLedge: 'south',
-    });
+    // PHASE 8.2 EXPOSED PRECISION (replaces repetitive 3-box straight staircase AED17->AED19!):
+    // Precision sky bar AED18-BAR launching from AED17 directly onto compact capstone AED19!
+    this.addOverheadBar([2.6, 520.2, -642.8], [6.2, 520.2, -642.8], 'precision', 'High Silence Vault Bar AED18-BAR');
 
-    // AED19: Ascending Stone Block 2 (North -Z, top = 520.8m, dy = +2.10m mantle)
-    this.addPlatformBox([4.4, 520.4, -649.0], [4.6, 0.8, 4.4], 'Ascending Stone Block AED19', 'concrete', this.mats.monolithStone, {
+    // AED19: Compact Sky Capstone (North -Z, top = 520.8m)
+    this.addPlatformBox([4.4, 520.4, -649.0], [3.6, 0.8, 3.6], 'Ascending Stone Block AED19', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 20,
       withTrimLedge: 'south',
     });
@@ -1098,76 +1161,82 @@ export class AboveEverythingBuilder {
     signE.rotation.y = -0.6;
     this.root.add(signE);
 
-    // AEE2: Momentum Jump West (West -X, gap 2.5m, top = 523.9m, dy = +1.10m jump)
-    this.addPlatformBox([-4.2, 523.5, -656.0], [4.4, 0.8, 4.4], 'Horizon Leap Stone AEE2', 'concrete', this.mats.alpineRock, {
+    // AEE2: Momentum Jump West (West -X, compact 3.4m, top = 523.9m, dy = +1.10m jump)
+    this.addPlatformBox([-3.8, 523.5, -656.0], [3.4, 0.8, 3.4], 'Horizon Leap Stone AEE2', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 26,
       withTrimLedge: 'east',
     });
 
-    // AEE3: Exposed Stone Spire (North -Z, top = 526.0m, dy = +2.10m mantle)
-    this.addPlatformBox([-4.2, 525.6, -662.2], [4.4, 0.8, 4.4], 'Exposed Stone Spire AEE3', 'concrete', this.mats.monolithStone, {
+    // AEE3: Exposed Stone Spire (North -Z, compact 3.4m, top = 526.0m, dy = +2.10m mantle)
+    this.addPlatformBox([-4.2, 525.6, -662.2], [3.6, 0.8, 3.6], 'Exposed Stone Spire AEE3', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 22,
       withTrimLedge: 'south',
     });
 
-    // AEE4: Narrow Horizon Beam heading North (-Z)
-    this.addPlatformBox([-4.2, 526.0, -668.4], [0.48, 0.4, 6.2], 'Narrow Horizon Beam AEE4', 'rusted_steel', this.mats.weatheredMetal);
+    // AEE4: Narrow Horizon Beam heading North (-Z, narrow: true!)
+    this.addPlatformBox([-4.2, 526.0, -668.4], [0.44, 0.4, 6.6], 'Narrow Horizon Beam AEE4', 'rusted_steel', this.mats.weatheredMetal, {
+      narrow: true,
+    });
 
     // AEE5: High Anchor Deck (North -Z, top = 528.3m, dy = +2.10m mantle)
-    this.addPlatformBox([-4.2, 527.9, -674.2], [4.6, 0.8, 4.4], 'High Anchor Deck AEE5', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-4.2, 527.9, -674.2], [4.0, 0.8, 4.0], 'High Anchor Deck AEE5', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 30,
       withTrimLedge: 'south',
     });
 
     // AEE6 -> AEE7 -> AEE8: Grand Culmination 3-Bar Precision Swing heading East (+X)
-    this.addOverheadBar([0.5, 531.1, -676.0], [0.5, 531.1, -672.4], 'precision', 'Horizon Precision Bar AEE6');
-    this.addOverheadBar([4.7, 532.5, -676.0], [4.7, 532.5, -672.4], 'auto', 'Skyline Apex Bar AEE7');
-    this.addOverheadBar([8.9, 534.0, -676.0], [8.9, 534.0, -672.4], 'precision', 'Final Precision Bar AEE8');
+    this.addOverheadBar([0.5, 531.4, -676.0], [0.5, 531.4, -672.4], 'precision', 'Horizon Precision Bar AEE6');
+    this.addOverheadBar([4.7, 533.0, -676.0], [4.7, 533.0, -672.4], 'auto', 'Skyline Apex Bar AEE7');
+    this.addOverheadBar([8.9, 534.7, -676.0], [8.9, 534.7, -672.4], 'precision', 'Final Precision Bar AEE8');
+
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower horizon recovery bar beneath AEE7 grand swing
+    this.addOverheadBar([4.7, 528.4, -676.0], [4.7, 528.4, -672.4], 'auto', 'Lower Horizon Recovery Bar REC-AEE');
 
     // AEE9: Horizon Buttress Landing (top = 534.9m)
-    this.addPlatformBox([14.6, 534.5, -674.2], [5.6, 0.8, 5.2], 'Horizon Buttress AEE9', 'concrete', this.mats.monolithStonePale, {
+    this.addPlatformBox([14.6, 534.5, -674.2], [5.0, 0.8, 4.8], 'Horizon Buttress AEE9', 'concrete', this.mats.monolithStonePale, {
       withRockUnderbody: 36,
       withTrimLedge: 'west',
     });
 
-    // AEE10 -> AEE11 -> AEE12: Exposed Vertical Mantle Staircase
-    this.addPlatformBox([14.6, 536.6, -680.4], [4.6, 0.8, 4.4], 'Horizon Mantle Step AEE10', 'concrete', this.mats.monolithStone, {
+    // AEE10 -> AEE11 -> AEE12: Staggered Exposed Monolith Ascent (AEE11 offset south for mid-air turn!)
+    this.addPlatformBox([14.6, 536.6, -680.4], [3.6, 0.8, 3.6], 'Horizon Mantle Step AEE10', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 18,
       withTrimLedge: 'south',
     });
-    this.addPlatformBox([9.2, 538.7, -680.4], [4.6, 0.8, 4.4], 'Horizon Mantle Step AEE11', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([9.2, 538.7, -679.2], [3.0, 0.8, 3.0], 'Horizon Staggered Monolith AEE11', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 20,
       withTrimLedge: 'east',
     });
-    this.addPlatformBox([3.8, 540.8, -680.4], [4.6, 0.8, 4.4], 'Horizon Mantle Step AEE12', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([3.8, 540.8, -680.4], [3.6, 0.8, 3.6], 'Horizon Mantle Step AEE12', 'concrete', this.mats.monolithStone, {
       withMonolithColumn: 22,
       withTrimLedge: 'east',
     });
 
-    // AEE13: Final Sky Pillar (West -X, gap 2.7m, top = 541.9m, dy = +0.7m momentum jump)
-    this.addPlatformBox([-3.4, 541.5, -680.4], [4.4, 0.8, 4.4], 'Final Sky Pillar AEE13', 'concrete', this.mats.alpineRock, {
+    // AEE13: Final Sky Pillar (West -X, compact 3.4m, top = 541.9m, dy = +0.7m momentum jump)
+    this.addPlatformBox([-3.0, 541.5, -680.4], [3.4, 0.8, 3.4], 'Final Sky Pillar AEE13', 'concrete', this.mats.alpineRock, {
       withRockUnderbody: 32,
       withTrimLedge: 'east',
     });
 
     // AEE14 -> AEE15: Final Twin Precision Overhead Bars heading North (-Z)
-    this.addOverheadBar([-5.2, 544.7, -685.0], [-1.6, 544.7, -685.0], 'precision', 'Last Horizon Bar AEE14');
-    this.addOverheadBar([-5.2, 546.2, -689.2], [-1.6, 546.2, -689.2], 'auto', 'Summit Approach Bar AEE15');
+    this.addOverheadBar([-5.2, 545.1, -685.0], [-1.6, 545.1, -685.0], 'precision', 'Last Horizon Bar AEE14');
+    this.addOverheadBar([-5.2, 546.9, -689.2], [-1.6, 546.9, -689.2], 'auto', 'Summit Approach Bar AEE15');
 
     // AEE16: Pre-Summit Stone Step (top = 547.1m)
-    this.addPlatformBox([-3.4, 546.7, -694.4], [5.6, 0.8, 5.0], 'Pre-Summit Step AEE16', 'concrete', this.mats.monolithStone, {
+    this.addPlatformBox([-3.4, 546.7, -694.4], [4.6, 0.8, 4.4], 'Pre-Summit Step AEE16', 'concrete', this.mats.monolithStone, {
       withRockUnderbody: 30,
       withTrimLedge: 'south',
     });
 
-    // AEE17: Penultimate Monolith Step (North -Z, top = 549.2m, dy = +2.10m mantle)
-    this.addPlatformBox([-3.4, 548.8, -700.6], [5.0, 0.8, 4.6], 'Penultimate Step AEE17', 'concrete', this.mats.monolithStone, {
-      withMonolithColumn: 22,
-      withTrimLedge: 'south',
+    // PHASE 8.2 EXPOSED FINALE (replaces repetitive 4-box straight staircase AEE16->AEE19!):
+    // Narrow razor stone ridge AEE17a -> running jump into Cyan Precision Bar AEE17-BAR -> AEE18!
+    this.addPlatformBox([-3.4, 547.2, -698.6], [0.42, 0.4, 4.2], 'Horizon Razor Ridge AEE17a', 'concrete', this.mats.alpineRockDark, {
+      narrow: true,
     });
+    this.addOverheadBar([-5.0, 550.8, -702.6], [-1.8, 550.8, -702.6], 'precision', 'Horizon Summit Bar AEE17-BAR');
 
-    // AEE18: Final Mantle Threshold (North -Z, top = 551.3m, dy = +2.10m mantle)
-    this.addPlatformBox([-3.4, 550.9, -706.6], [5.0, 0.8, 4.6], 'Final Threshold AEE18', 'concrete', this.mats.monolithStonePale, {
+    // AEE18: Final Mantle Threshold (North -Z, compact 3.8m, top = 551.3m)
+    this.addPlatformBox([-3.4, 550.9, -706.6], [3.8, 0.8, 3.8], 'Final Threshold AEE18', 'concrete', this.mats.monolithStonePale, {
       withMonolithColumn: 24,
       withTrimLedge: 'south',
     });

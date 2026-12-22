@@ -39,7 +39,11 @@ export class GameApp {
   private readonly timer = new THREE.Timer();
   private screen: GameScreen = 'title';
   private settingsOpenOnTitle = false;
+  private completionModalOpen = false;
   private debugOverlayEnabled = false;
+  private elapsedTime = 0;
+  private completed = false;
+  private completionTime: number | null = null;
   private rafId = 0;
   private disposed = false;
 
@@ -65,10 +69,14 @@ export class GameApp {
       onCloseSettings: () => this.closeSettings(),
       onToggleDebug: () => this.setDebugOverlay(!this.debugOverlayEnabled),
       onTeleportArea: (area) => this.teleportToArea(area),
+      onContinueExploring: () => this.continueExploring(),
+      onNewClimb: () => this.resetRun(),
     });
 
     this.input.onPauseRequested(() => {
-      if (this.screen === 'playing') {
+      if (this.completionModalOpen) {
+        this.continueExploring();
+      } else if (this.screen === 'playing') {
         this.openSettings();
       } else if (this.screen === 'paused' || this.settingsOpenOnTitle) {
         this.closeSettings();
@@ -81,9 +89,16 @@ export class GameApp {
 
     this.events.on('settings:changed', (s) => {
       this.rendererManager.applyGraphicsSettings(s.graphics);
+      this.world.setEffectsQuality(s.graphics.environmentalEffects);
       this.thirdPersonCam.applySettings(s.camera);
       this.audio.applySettings(s.audio);
       this.syncWindowHandle();
+    });
+
+    this.events.on('env:vibration', (intensity) => {
+      if (this.screen === 'playing') {
+        this.thirdPersonCam.triggerMicroVibration(intensity);
+      }
     });
   }
 
@@ -94,11 +109,25 @@ export class GameApp {
 
     this.rendererManager.scene.add(this.animator.root);
     this.rendererManager.scene.add(this.catchSystem.indicatorRoot);
+    this.player.setEnvironmentSystem(this.world.environment);
+    this.player.setCustomInteractHandler(() => {
+      const dist = this.player.position.distanceTo(this.world.theTopOverlookPos);
+      if (dist <= 4.2 && this.player.position.y >= 671.5) {
+        return {
+          prompt: this.completed ? 'LOOK OUT FROM THE TOP' : 'LOOK OUT FROM THE TOP',
+          onActivate: () => {
+            this.triggerTopEnding();
+          },
+        };
+      }
+      return null;
+    });
     this.player.init(this.world.spawnPoint);
 
     // Apply hydrated settings to renderer, camera, and audio
     const s = this.settings.current;
     this.rendererManager.applyGraphicsSettings(s.graphics);
+    this.world.setEffectsQuality(s.graphics.environmentalEffects);
     this.thirdPersonCam.applySettings(s.camera);
     this.audio.applySettings(s.audio);
 
@@ -119,17 +148,82 @@ export class GameApp {
   private startPlaying(): void {
     this.audio.unlock();
     this.settingsOpenOnTitle = false;
+    this.completionModalOpen = false;
     this.screen = 'playing';
     this.ui.setScreen('playing');
     this.input.setGameplayActive(true);
     this.thirdPersonCam.snapToTarget(this.player.position);
     this.canvas.focus();
+    this.input.requestPointerLock();
     this.events.emit('screen:changed', 'playing');
+    this.syncWindowHandle();
+  }
+
+  private triggerTopEnding(): boolean {
+    const firstCompletion = !this.completed;
+    if (firstCompletion) {
+      this.completed = true;
+      this.completionTime = this.elapsedTime;
+    }
+    this.player.setSummitSerenity(true);
+    this.completionModalOpen = true;
+    this.input.exitPointerLock();
+    this.input.setGameplayActive(false);
+
+    const finalTime = this.completionTime ?? this.elapsedTime;
+    const payload = {
+      completionTime: finalTime,
+      falls: this.player.falls,
+      frustrationTier: this.player.frustrationTier,
+      finalAltitude: Math.max(this.world.theTopTargetElevation, Math.round(this.player.position.y * 10) / 10),
+    };
+    this.events.emit('top:ending_triggered', payload);
+    this.ui.showCompletionOverlay(payload);
+    this.ui.updateRunProgress(finalTime, payload.finalAltitude, this.world.theTopTargetElevation, true);
+    this.syncWindowHandle();
+    return true;
+  }
+
+  private continueExploring(): void {
+    this.completionModalOpen = false;
+    this.ui.hideCompletionOverlay();
+    if (this.screen === 'playing') {
+      this.input.setGameplayActive(true);
+      this.canvas.focus();
+      this.input.requestPointerLock();
+    }
+    this.syncWindowHandle();
+  }
+
+  private resetRun(): void {
+    this.completionModalOpen = false;
+    this.ui.hideCompletionOverlay();
+    this.elapsedTime = 0;
+    this.completed = false;
+    this.completionTime = null;
+    this.player.resetRunStats();
+    this.world.resetRunFlags();
+    this.player.teleportTo(
+      this.world.spawnPoint.x,
+      this.world.spawnPoint.y,
+      this.world.spawnPoint.z,
+      Math.PI,
+    );
+    this.thirdPersonCam.snapToTarget(this.player.position);
+    this.world.updateRegionByAltitude(0);
+    this.events.emit('run:reset');
+    this.screen = 'playing';
+    this.ui.setScreen('playing');
+    this.ui.updateRunProgress(0, 0, this.world.theTopTargetElevation, false);
+    this.input.setGameplayActive(true);
+    this.canvas.focus();
+    this.input.requestPointerLock();
     this.syncWindowHandle();
   }
 
   private openSettings(): void {
     this.audio.unlock();
+    this.input.exitPointerLock();
     if (this.screen === 'title') {
       this.settingsOpenOnTitle = true;
       this.ui.setSettingsOpen(true);
@@ -149,8 +243,11 @@ export class GameApp {
     } else if (this.screen === 'paused') {
       this.screen = 'playing';
       this.ui.setScreen('playing');
-      this.input.setGameplayActive(true);
-      this.canvas.focus();
+      this.input.setGameplayActive(!this.completionModalOpen);
+      if (!this.completionModalOpen) {
+        this.canvas.focus();
+        this.input.requestPointerLock();
+      }
       this.events.emit('screen:changed', 'playing');
     }
     this.syncWindowHandle();
@@ -183,25 +280,41 @@ export class GameApp {
     const dt = Math.min(this.timer.getDelta(), 0.05);
 
     if (this.screen === 'playing') {
-      const inputSnap = this.input.sample();
-      this.physics.stepAccumulated(dt, (fixedDt) => {
-        this.player.step(fixedDt, inputSnap, this.thirdPersonCam);
-      });
-      this.thirdPersonCam.update(
-        dt,
-        this.player.position,
-        this.player.velocity,
-        this.player.state,
-        inputSnap.mouseLookX,
-        inputSnap.mouseLookY,
-        inputSnap.orbitYawInput,
-        inputSnap.orbitPitchInput,
-        inputSnap.zoomDelta,
-        (newDist) => this.settings.updateCamera({ distance: newDist }),
-      );
+      if (!this.completed && !this.completionModalOpen) {
+        this.elapsedTime += dt;
+      }
+      if (!this.completionModalOpen) {
+        const frameInput = this.input.sampleFrame();
+        this.physics.stepAccumulated(dt, (fixedDt) => {
+          const stepInput = this.input.consumeFixedStepInput(frameInput);
+          this.world.stepFixed(fixedDt, this.player.position);
+          this.player.step(fixedDt, stepInput, this.thirdPersonCam);
+        });
+        this.thirdPersonCam.update(
+          dt,
+          this.player.position,
+          this.player.velocity,
+          this.player.state,
+          frameInput.mouseLookX,
+          frameInput.mouseLookY,
+          frameInput.orbitYawInput,
+          frameInput.orbitPitchInput,
+          frameInput.zoomDelta,
+          (newDist) => this.settings.updateCamera({ distance: newDist }),
+        );
+      } else {
+        this.player.updateIdleAnimation(dt);
+      }
+      this.world.update(dt, this.player.position);
       this.world.updateRegionByAltitude(Math.max(0, this.player.position.y));
       const snap = this.player.getSnapshot();
       this.events.emit('player:telemetry', snap);
+      this.ui.updateRunProgress(
+        this.completed ? (this.completionTime ?? this.elapsedTime) : this.elapsedTime,
+        snap.altitude,
+        this.world.theTopTargetElevation,
+        this.completed,
+      );
     } else if (this.screen === 'paused') {
       this.input.pollPausedGamepad();
     } else if (this.screen === 'title') {
@@ -209,6 +322,7 @@ export class GameApp {
       this.thirdPersonCam.updateTitleShowcase(dt, this.player.position);
     }
 
+    this.audio.updateAmbience(dt, this.player.position.y, this.screen === 'playing');
     this.rendererManager.updateAtmosphere(dt, this.player.position);
     this.rendererManager.render();
     this.syncWindowHandle();
@@ -217,8 +331,12 @@ export class GameApp {
   private sim(seconds: number): void {
     const steps = Math.max(1, Math.round(seconds / this.physics.fixedTimeStep));
     for (let i = 0; i < steps; i++) {
+      if (this.screen === 'playing' && !this.completed && !this.completionModalOpen) {
+        this.elapsedTime += this.physics.fixedTimeStep;
+      }
       const inputSnap = this.input.sample();
       this.physics.stepOnce((fixedDt) => {
+        this.world.stepFixed(fixedDt, this.player.position);
         this.player.step(fixedDt, inputSnap, this.thirdPersonCam);
       });
       this.thirdPersonCam.update(
@@ -233,9 +351,16 @@ export class GameApp {
         inputSnap.zoomDelta,
       );
     }
+    this.world.update(seconds, this.player.position);
     this.world.updateRegionByAltitude(Math.max(0, this.player.position.y));
     const snap = this.player.getSnapshot();
     this.events.emit('player:telemetry', snap);
+    this.ui.updateRunProgress(
+      this.completed ? (this.completionTime ?? this.elapsedTime) : this.elapsedTime,
+      snap.altitude,
+      this.world.theTopTargetElevation,
+      this.completed,
+    );
     this.syncWindowHandle();
   }
 
@@ -250,7 +375,12 @@ export class GameApp {
         regionName: this.world.activeRegion.name,
         graphicsPreset: this.settings.current.graphics.preset,
         debugOverlay: this.debugOverlayEnabled,
+        elapsedTime: 0,
+        completed: false,
+        completionTime: null,
+        progressPercent: 0,
         player: this.player.getSnapshot(),
+        environment: this.world.environment?.getStatus(),
       },
       sim(seconds: number) {
         self.sim(seconds);
@@ -280,19 +410,40 @@ export class GameApp {
       setDebugOverlay(enabled: boolean) {
         self.setDebugOverlay(enabled);
       },
+      setJumpConfig(config: { coyoteTime?: number; jumpBufferTime?: number }) {
+        self.player.setJumpConfig(config);
+      },
+      triggerInteract() {
+        const ok = self.player.triggerNearbyInteract();
+        self.syncWindowHandle();
+        return ok;
+      },
+      triggerTopEnding() {
+        return self.triggerTopEnding();
+      },
+      resetRun() {
+        self.resetRun();
+      },
     };
   }
 
   private syncWindowHandle(): void {
     if (!window.game) return;
     const snap = this.player.getSnapshot();
+    const progress = Math.min(100, Math.max(0, Math.round((snap.altitude / this.world.theTopTargetElevation) * 1000) / 10));
     window.game.state.screen = this.screen === 'paused' ? 'playing' : this.screen;
     window.game.state.score = Math.round(snap.peakAltitude * 10);
     window.game.state.region = this.world.activeRegion.id;
     window.game.state.regionName = this.world.activeRegion.name;
     window.game.state.graphicsPreset = this.settings.current.graphics.preset;
     window.game.state.debugOverlay = this.debugOverlayEnabled;
+    window.game.state.elapsedTime = Math.round(this.elapsedTime * 100) / 100;
+    window.game.state.completed = this.completed;
+    window.game.state.completionTime =
+      this.completionTime !== null ? Math.round(this.completionTime * 100) / 100 : null;
+    window.game.state.progressPercent = progress;
     window.game.state.player = snap;
+    window.game.state.environment = this.world.environment?.getStatus();
   }
 
   dispose(): void {

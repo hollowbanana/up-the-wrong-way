@@ -324,24 +324,31 @@ export class TheBottomBuilder {
       this.root.add(strip);
     }
 
-    // Primary Route A1 -> A2 -> A3: Ground-level unfinished concrete foundation footings
-    this.addBlock([0, 0.4, 12.0], [4.8, 0.8, 2.8], 'concrete', { label: 'Foundation Slab A1' });
-    this.addBlock([0, 0.85, 7.6], [4.4, 1.7, 2.8], 'concrete', { label: 'Foundation Pier A2' });
-    this.addBlock([0, 1.3, 2.8], [4.6, 2.6, 3.0], 'concrete', { label: 'Foundation Loading Deck A3' });
-    this.addBlock([0, 2.63, 4.15], [4.6, 0.06, 0.3], 'hazard', { climbable: false, collider: false });
+    // Primary Route A1 -> A2a/A2b -> A3: Varied momentum foundation intro (replaces repetitive 3-block staircase)
+    this.addBlock([0, 0.4, 12.6], [4.4, 0.8, 2.4], 'concrete', { label: 'Foundation Slab A1' });
+    // Staggered wooden plank bridge into offset pier A2 (teaches directional running jump early)
+    this.addBlock([-1.1, 1.05, 8.6], [1.4, 0.3, 2.8], 'wood', { label: 'Foundation Plank Footing A2' });
+    this.addLedgeVisualTrim([-1.8, 1.21, 10.02], [-0.4, 1.21, 10.02], 'auto');
+    // Optional fast precision side-block on East for sprint-jumpers
+    this.addBlock([2.1, 1.0, 8.2], [1.5, 2.0, 1.6], 'concrete', {
+      catchKind: 'precision',
+      label: 'Foundation Precision Pier A2-East',
+    });
+    this.addBlock([0, 1.3, 2.8], [4.4, 2.6, 2.8], 'concrete', { label: 'Foundation Loading Deck A3' });
+    this.addBlock([0, 2.63, 4.05], [4.4, 0.06, 0.3], 'hazard', { climbable: false, collider: false });
 
     // A4: First concrete ledge climb (y = 4.7m, dy = +2.1m from A3)
-    this.addBlock([-4.5, 2.35, -1.2], [4.2, 4.7, 3.2], 'concrete', { label: 'Foundation Wall Ledge A4' });
-    this.addLedgeVisualTrim([-6.3, 4.71, 0.42], [-2.7, 4.71, 0.42], 'auto');
+    this.addBlock([-4.5, 2.35, -1.2], [4.0, 4.7, 3.0], 'concrete', { label: 'Foundation Wall Ledge A4' });
+    this.addLedgeVisualTrim([-6.3, 4.71, 0.32], [-2.7, 4.71, 0.32], 'auto');
 
-    // Bridge beam from A4 to A5 (narrow steel beam intro, 0.48m wide, flush between A4 and A5)
-    this.addBlock([-7.25, 4.58, -1.2], [1.3, 0.24, 0.48], 'rusted_steel', {
+    // Bridge beam from A4 to A5 (narrow steel beam intro, 0.44m wide, flush between A4 and A5)
+    this.addBlock([-7.25, 4.58, -1.2], [1.5, 0.24, 0.44], 'rusted_steel', {
       narrow: true,
       label: 'Foundation Tie Beam',
     });
 
     // A5: Takeoff pier for first overhead bar (y = 4.7m)
-    this.addBlock([-9.6, 2.35, -1.2], [3.4, 4.7, 3.0], 'concrete', { label: 'West Foundation Pier A5' });
+    this.addBlock([-9.6, 2.35, -1.2], [3.2, 4.7, 2.8], 'concrete', { label: 'West Foundation Pier A5' });
 
     // A6: Intro Amber Overhead Swing Bar (y = 7.2m)
     this.addOverheadBar(
@@ -358,8 +365,8 @@ export class TheBottomBuilder {
     this.addBlock([-9.6, 7.23, -7.8], [5.6, 0.06, 0.35], 'hazard', { climbable: false, collider: false });
 
     // OPTIONAL SHORTCUT A (East side of A3: fast angled slab + skip bar straight to B3/B4!)
-    this.addBlock([4.2, 2.1, -1.0], [3.0, 4.2, 2.6], 'concrete', { label: 'East Foundation Shortcut' });
-    this.addLedgeVisualTrim([2.9, 4.21, 0.32], [5.5, 4.21, 0.32], 'precision');
+    this.addBlock([4.2, 2.1, -1.0], [2.8, 4.2, 2.4], 'concrete', { label: 'East Foundation Shortcut' });
+    this.addLedgeVisualTrim([2.9, 4.21, 0.22], [5.5, 4.21, 0.22], 'precision');
     this.addOverheadBar(
       [2.6, 6.75, -5.2],
       [5.8, 6.75, -5.2],
@@ -368,7 +375,7 @@ export class TheBottomBuilder {
       { mode: 'posts', floorY: 0 },
     );
     // Catch landing connecting Shortcut A into Section B (clear of both Shortcut Bar swing arc and Beam B4 headroom)
-    this.addBlock([4.2, 3.6, -8.1], [2.6, 7.2, 2.0], 'concrete', { label: 'Shortcut Landing Pier' });
+    this.addBlock([4.2, 3.6, -8.1], [2.2, 7.2, 2.0], 'concrete', { label: 'Shortcut Landing Pier' });
 
     // ENVIRONMENTAL STORYTELLING PROPS IN SECTION A (non-obstructing, non-climbable)
     // 1. Architectural Blueprint & Site Notice Board near spawn left
@@ -456,15 +463,16 @@ export class TheBottomBuilder {
     signB.rotation.y = 0.65;
     this.root.add(signB);
 
-    // B2: Wooden Scaffold Plank Run heading East (+X) from B1 (-6.8) to B3 (-1.7)
-    this.addBlock([-4.25, 7.08, -9.8], [5.1, 0.24, 1.3], 'wood', { label: 'Scaffold Plank Run B2' });
+    // B2a -> B2b: Staggered uneven wooden scaffold planks heading East (+X) from B1 (-6.8) to B3 (-1.7)
+    this.addBlock([-5.45, 7.08, -9.8], [2.7, 0.24, 1.25], 'wood', { label: 'Scaffold Plank B2a' });
+    this.addBlock([-2.75, 7.72, -9.5], [1.9, 0.24, 1.15], 'wood', { label: 'Raised Scaffold Plank B2b' });
 
-    // B3: Steel-Framed Wood Deck (y = 8.6m, dy = +1.4m step/jump from B2)
-    this.addBlock([0.2, 8.4, -9.8], [3.8, 0.4, 3.2], 'wood', { label: 'Scaffold Mid Deck B3' });
-    this.addLedgeVisualTrim([-1.72, 8.61, -11.2], [-1.72, 8.61, -8.4], 'auto');
+    // B3: Steel-Framed Wood Deck (y = 8.6m, dy = +0.76m step/jump from B2b)
+    this.addBlock([0.2, 8.4, -9.8], [3.6, 0.4, 3.0], 'wood', { label: 'Scaffold Mid Deck B3' });
+    this.addLedgeVisualTrim([-1.62, 8.61, -11.1], [-1.62, 8.61, -8.5], 'auto');
 
-    // B4: Narrow Steel I-Beam heading East (+X, width 0.40m, top at y = 8.6m)
-    this.addBlock([4.8, 8.48, -9.8], [5.4, 0.24, 0.40], 'rusted_steel', {
+    // B4: Narrow Steel I-Beam heading East (+X, width 0.38m, top at y = 8.6m)
+    this.addBlock([4.8, 8.48, -9.8], [5.6, 0.24, 0.38], 'rusted_steel', {
       narrow: true,
       label: 'Scaffold Steel Beam B4',
     });
@@ -473,25 +481,35 @@ export class TheBottomBuilder {
     this.addBlock([9.4, 10.15, -9.8], [3.8, 0.5, 3.6], 'concrete', { label: 'East Scaffold Deck B5' });
     this.addLedgeVisualTrim([7.48, 10.41, -11.3], [7.48, 10.41, -8.3], 'auto');
 
-    // B6 -> B7: Two chained Amber Overhead Swing Bars heading North (-Z)
+    // B6 -> B7: Two chained Amber Overhead Swing Bars heading North (-Z, clear of B8 underside)
     this.addOverheadBar(
-      [7.6, 13.0, -13.8],
-      [11.2, 13.0, -13.8],
+      [7.6, 13.4, -13.8],
+      [11.2, 13.4, -13.8],
       'auto',
       'Scaffold Swing Bar B6',
       { mode: 'posts', floorY: 0 },
     );
     this.addOverheadBar(
-      [7.6, 14.2, -17.6],
-      [11.2, 14.2, -17.6],
+      [7.6, 14.8, -17.3],
+      [11.2, 14.8, -17.3],
       'auto',
       'Scaffold Swing Bar B7',
       { mode: 'posts', floorY: 0 },
     );
 
-    // B8: Mid-Scaffold Wood Deck (y = 15.0m, +Z ledge at z = -19.5, 1.9m past B7)
-    this.addBlock([9.4, 14.8, -21.2], [4.6, 0.4, 3.4], 'wood', { label: 'Upper East Scaffold B8' });
-    this.addLedgeVisualTrim([7.3, 15.01, -19.48], [11.5, 15.01, -19.48], 'auto');
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower scaffolding bar below B6-B7 fall trajectory
+    // Deliberate fresh catch lets a falling player swing back onto B5 instead of plummeting to y = 0!
+    this.addOverheadBar(
+      [7.8, 9.6, -15.6],
+      [11.0, 9.6, -15.6],
+      'auto',
+      'Lower Scaffold Recovery Bar REC-B',
+      { mode: 'posts', floorY: 0 },
+    );
+
+    // B8: Mid-Scaffold Wood Deck (y = 15.0m, +Z ledge at z = -19.5, 2.2m past B7)
+    this.addBlock([9.4, 14.8, -21.2], [4.2, 0.4, 3.2], 'wood', { label: 'Upper East Scaffold B8' });
+    this.addLedgeVisualTrim([7.5, 15.01, -19.58], [11.3, 15.01, -19.58], 'auto');
     this.addWorkLight([11.2, 15.0, -22.4], -0.7);
 
     // B9: First Cyan Precision Overhead Bar heading West (-X)
@@ -503,16 +521,16 @@ export class TheBottomBuilder {
       { mode: 'posts', floorY: 0 },
     );
 
-    // B10: Narrow Steel Catwalk (y = 17.34m)
-    this.addBlock([0.0, 17.2, -21.2], [4.2, 0.28, 1.35], 'rusted_steel', {
+    // B10: Narrow Steel Catwalk (y = 17.34m, tightened to 1.05m for demanding B9 release)
+    this.addBlock([0.0, 17.2, -21.2], [4.2, 0.28, 1.05], 'rusted_steel', {
       label: 'Upper Scaffold Catwalk B10',
     });
-    this.addLedgeVisualTrim([2.12, 17.35, -21.8], [2.12, 17.35, -20.6], 'auto');
+    this.addLedgeVisualTrim([2.12, 17.35, -21.65], [2.12, 17.35, -20.75], 'auto');
 
-    // B11: Amber Bar into Section C Crane Base
+    // B11: Amber Bar into Section C Crane Base (clear of C1/C2 undersides)
     this.addOverheadBar(
-      [-4.4, 19.7, -22.8],
-      [-4.4, 19.7, -19.6],
+      [-4.4, 20.4, -22.8],
+      [-4.4, 20.4, -19.6],
       'auto',
       'Crane Approach Bar B11',
       { mode: 'posts', floorY: 0 },
@@ -528,8 +546,8 @@ export class TheBottomBuilder {
       label: 'Scaffold Shortcut Takeoff Crate',
     });
     this.addOverheadBar(
-      [-1.2, 12.8, -13.2],
-      [1.6, 12.8, -13.2],
+      [-1.5, 13.35, -13.2],
+      [1.3, 13.35, -13.2],
       'precision',
       'Scaffold Shortcut Precision Bar',
       { mode: 'posts', floorY: 0 },
@@ -538,8 +556,8 @@ export class TheBottomBuilder {
       label: 'Scaffold Shortcut Mid-Platform',
     });
     this.addOverheadBar(
-      [-1.2, 16.5, -18.7],
-      [1.6, 16.5, -18.7],
+      [-1.2, 17.0, -18.4],
+      [1.6, 17.0, -18.4],
       'precision',
       'Scaffold Shortcut Upper Bar',
       { mode: 'posts', floorY: 0 },
@@ -585,7 +603,7 @@ export class TheBottomBuilder {
     this.addWorkLight([-11.8, 19.9, -19.2], 0.9);
 
     // C2: First Suspended Wood-and-Steel Construction Platform (y = 20.78m, suspended from Crane 1 boom at y = 35.5m)
-    this.addSuspendedPlatform([-4.2, 20.6, -15.6], [3.6, 0.36, 3.4], 'wood', 35.5, 'Suspended Platform C2');
+    this.addSuspendedPlatform([-4.2, 20.6, -15.6], [3.2, 0.36, 3.0], 'wood', 35.5, 'Suspended Platform C2');
 
     // C3 -> C4: Long Crane Canyon Swing Chain (Amber -> Cyan Precision, hung by steel cables from Crane 1 boom)
     this.addOverheadBar(
@@ -603,12 +621,17 @@ export class TheBottomBuilder {
       { mode: 'cables', ceilingY: 35.5 },
     );
 
-    // C5: Suspended Concrete Slab Deck (y = 24.42m)
-    this.addSuspendedPlatform([8.2, 24.2, -15.6], [4.2, 0.45, 3.8], 'concrete', 35.5, 'Suspended Slab C5');
-    this.addLedgeVisualTrim([6.08, 24.43, -17.2], [6.08, 24.43, -14.0], 'auto');
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower suspended steel recovery deck beneath C3-C4 canyon
+    this.addSuspendedPlatform([2.0, 20.3, -15.6], [2.4, 0.36, 1.8], 'rusted_steel', 35.5, 'Lower Crane Recovery Deck REC-C');
+    this.addLedgeVisualTrim([0.78, 20.49, -16.4], [0.78, 20.49, -14.8], 'auto');
+    this.addLedgeVisualTrim([3.22, 20.49, -16.4], [3.22, 20.49, -14.8], 'auto');
 
-    // C6: Narrow Suspended Steel I-Beam heading South (+Z, width 0.44m, flush with C5 and clear of C7 overhang)
-    this.addBlock([8.2, 24.29, -11.1], [0.44, 0.28, 5.2], 'rusted_steel', {
+    // C5: Suspended Concrete Slab Deck (y = 24.42m)
+    this.addSuspendedPlatform([8.2, 24.2, -15.6], [3.6, 0.45, 3.4], 'concrete', 35.5, 'Suspended Slab C5');
+    this.addLedgeVisualTrim([6.38, 24.43, -17.0], [6.38, 24.43, -14.2], 'auto');
+
+    // C6: Narrow Suspended Steel I-Beam heading South (+Z, width 0.42m, flush with C5 and clear of C7 overhang)
+    this.addBlock([8.2, 24.29, -11.1], [0.42, 0.28, 5.4], 'rusted_steel', {
       narrow: true,
       label: 'Suspended I-Beam C6',
     });
@@ -618,32 +641,41 @@ export class TheBottomBuilder {
     );
 
     // C7: Crane 2 Mid-Platform (y = 26.45m, dy = +2.0m ledge-mantle from C6)
-    this.addSuspendedPlatform([8.2, 26.2, -6.4], [4.4, 0.5, 3.6], 'rusted_steel', 40.5, 'Crane Mid-Deck C7');
-    this.addLedgeVisualTrim([6.3, 26.46, -8.22], [10.1, 26.46, -8.22], 'auto');
+    this.addSuspendedPlatform([8.2, 26.2, -6.4], [4.2, 0.5, 3.4], 'rusted_steel', 40.5, 'Crane Mid-Deck C7');
+    this.addLedgeVisualTrim([6.4, 26.46, -8.12], [10.0, 26.46, -8.12], 'auto');
 
-    // C8 -> C9: High Crane Jib Swing Chain heading South (+Z)
+    // PHASE 8.2 COMBINATION (replaces repetitive 2-bar chain C8->C9!):
+    // Swing release from C8 onto narrow suspended steel girder C8b -> immediate running jump to Precision Bar C9!
     this.addOverheadBar(
-      [6.2, 29.1, -2.4],
-      [10.2, 29.1, -2.4],
+      [6.2, 29.1, -2.8],
+      [10.2, 29.1, -2.8],
       'auto',
       'Crane Jib Bar C8',
       { mode: 'cables', ceilingY: 40.5 },
     );
+    this.addBlock([8.2, 28.45, -0.4], [0.46, 0.28, 2.4], 'rusted_steel', {
+      narrow: true,
+      label: 'Mid-Air Crane Girder C8b',
+    });
+    this.cables.push(
+      { start: new THREE.Vector3(8.2, 28.59, -1.2), end: new THREE.Vector3(8.2, 40.5, -1.2), radius: 0.022 },
+      { start: new THREE.Vector3(8.2, 28.59, 0.4), end: new THREE.Vector3(8.2, 40.5, 0.4), radius: 0.022 },
+    );
     this.addOverheadBar(
-      [6.6, 30.6, 1.4],
-      [9.8, 30.6, 1.4],
+      [6.6, 31.1, 1.6],
+      [9.8, 31.1, 1.6],
       'precision',
       'Crane Precision Bar C9',
       { mode: 'cables', ceilingY: 40.5 },
     );
 
     // C10: Crane 2 Operator Platform (y = 31.05m)
-    this.addBlock([8.2, 30.8, 5.4], [4.6, 0.5, 4.0], 'rusted_steel', { label: 'Crane Operator Deck C10' });
-    this.addLedgeVisualTrim([6.2, 31.06, 3.38], [10.2, 31.06, 3.38], 'auto');
+    this.addBlock([8.2, 30.8, 5.4], [4.4, 0.5, 3.8], 'rusted_steel', { label: 'Crane Operator Deck C10' });
+    this.addLedgeVisualTrim([6.2, 31.06, 3.48], [10.2, 31.06, 3.48], 'auto');
     this.addWorkLight([10.0, 31.05, 6.8], -2.4);
 
     // C11: Narrow Crane Boom Catwalk crossing West (-X) over the open yard (flush with C10)
-    this.addBlock([3.1, 30.91, 5.4], [5.6, 0.28, 0.46], 'rusted_steel', {
+    this.addBlock([3.1, 30.91, 5.4], [5.8, 0.28, 0.44], 'rusted_steel', {
       narrow: true,
       label: 'Crane Boom Catwalk C11',
     });
@@ -661,10 +693,20 @@ export class TheBottomBuilder {
       { mode: 'cables', ceilingY: 40.5 },
     );
     this.addOverheadBar(
-      [-6.2, 35.2, 4.0],
-      [-6.2, 35.2, 6.8],
+      [-6.0, 35.5, 4.0],
+      [-6.0, 35.5, 6.8],
       'precision',
       'Spine Entry Precision Bar C13',
+      { mode: 'cables', ceilingY: 40.5 },
+    );
+
+    // PHASE 8.2 FALL-RECOVERY: Lower crane support bar beneath C12-C13 abyss swing
+    // Deliberate fresh Space/A catch saves a missed C13 swing from a 35m plummet!
+    this.addOverheadBar(
+      [-4.1, 30.8, 3.8],
+      [-4.1, 30.8, 7.0],
+      'precision',
+      'Lower Abyss Recovery Bar REC-C2',
       { mode: 'cables', ceilingY: 40.5 },
     );
 
@@ -673,7 +715,7 @@ export class TheBottomBuilder {
     this.addLedgeVisualTrim([-8.18, 35.61, 3.2], [-8.18, 35.61, 7.6], 'auto');
     this.addBlock([-8.4, 35.63, 5.4], [0.35, 0.06, 4.8], 'hazard', { climbable: false, collider: false });
 
-    // OPTIONAL SHORTCUT C (East side of C5: precision bar + counterweight slab skipping C6-C7!)
+    // OPTIONAL SHORTCUT C (East side of C5: precision bar + counterweight slab + exit spur to C8!)
     this.addOverheadBar(
       [10.8, 27.1, -11.8],
       [13.4, 27.1, -11.8],
@@ -681,7 +723,11 @@ export class TheBottomBuilder {
       'Crane Counterweight Shortcut Bar',
       { mode: 'cables', ceilingY: 40.5 },
     );
-    this.addSuspendedPlatform([12.1, 27.7, -7.6], [2.6, 0.45, 2.6], 'concrete', 40.5, 'Counterweight Shortcut Slab');
+    this.addSuspendedPlatform([12.1, 27.7, -7.6], [2.4, 0.45, 2.4], 'concrete', 40.5, 'Counterweight Shortcut Slab');
+    this.addBlock([11.0, 27.78, -5.2], [0.44, 0.28, 2.4], 'rusted_steel', {
+      narrow: true,
+      label: 'Counterweight Shortcut Spur',
+    });
   }
 
   private addSuspendedPlatform(
@@ -871,10 +917,18 @@ export class TheBottomBuilder {
       { mode: 'cables', ceilingY: 54.0 },
     );
     this.addOverheadBar(
-      [-2.8, 44.6, -9.4],
-      [-2.8, 44.6, -5.8],
+      [-2.8, 44.6, -9.0],
+      [-2.8, 44.6, -5.4],
       'auto',
       'Spine Momentum Bar D6',
+      { mode: 'cables', ceilingY: 54.0 },
+    );
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower precision rebar catch beneath D5-D6
+    this.addOverheadBar(
+      [-4.8, 39.6, -9.0],
+      [-4.8, 39.6, -6.2],
+      'precision',
+      'Lower Spine Recovery Bar REC-D',
       { mode: 'cables', ceilingY: 54.0 },
     );
     // Overhead steel crane-beam bracket supporting D5 & D6 cables
@@ -885,24 +939,24 @@ export class TheBottomBuilder {
     });
 
     // D7: Narrow Concrete Cantilever Slab (y = 44.85m)
-    this.addBlock([1.8, 44.6, -7.6], [4.0, 0.5, 2.2], 'concrete', { label: 'Spine Cantilever D7' });
-    this.addLedgeVisualTrim([-0.22, 44.86, -8.5], [-0.22, 44.86, -6.7], 'auto');
+    this.addBlock([1.8, 44.6, -7.6], [3.4, 0.5, 1.9], 'concrete', { label: 'Spine Cantilever D7' });
+    this.addLedgeVisualTrim([0.08, 44.86, -8.4], [0.08, 44.86, -6.8], 'auto');
 
     // D8: Upper Spine Step Ledge (y = 47.05m, dy = +2.2m manual ledge-mantle!)
-    this.addBlock([6.2, 46.8, -7.6], [3.2, 0.5, 2.6], 'concrete', { label: 'Upper Spine Ledge D8' });
-    this.addLedgeVisualTrim([4.58, 47.06, -8.7], [4.58, 47.06, -6.5], 'auto');
-    this.addWorkLight([7.3, 47.05, -6.6], -2.4);
+    this.addBlock([6.2, 46.8, -7.6], [2.8, 0.5, 2.3], 'concrete', { label: 'Upper Spine Ledge D8' });
+    this.addLedgeVisualTrim([4.78, 47.06, -8.6], [4.78, 47.06, -6.6], 'auto');
+    this.addWorkLight([7.2, 47.05, -6.7], -2.4);
 
     // D9: Narrow Exposed Steel Beam heading North (-Z, width 0.34m, flush with D8 and unobstructed)
-    this.addBlock([6.2, 46.92, -11.3], [0.34, 0.26, 4.8], 'rusted_steel', {
+    this.addBlock([6.2, 46.92, -11.3], [0.34, 0.26, 5.1], 'rusted_steel', {
       narrow: true,
       label: 'Upper Spine Beam D9',
     });
 
     // D10: Cyan Precision Vault Bar heading North (-Z) to Section E
     this.addOverheadBar(
-      [4.7, 49.6, -15.8],
-      [7.7, 49.6, -15.8],
+      [4.7, 50.2, -15.5],
+      [7.7, 50.2, -15.5],
       'precision',
       'Spine Vault Precision Bar D10',
       { mode: 'cables', ceilingY: 58.0 },
@@ -989,17 +1043,48 @@ export class TheBottomBuilder {
       { mode: 'cables', ceilingY: 65.5 },
     );
     this.addOverheadBar(
-      [-4.8, 56.1, -28.0],
-      [-1.6, 56.1, -28.0],
+      [-4.8, 56.4, -28.0],
+      [-1.6, 56.4, -28.0],
       'precision',
       'Ascent Precision Bar E4-B',
       { mode: 'cables', ceilingY: 65.5 },
     );
     this.addOverheadBar(
-      [-5.2, 57.5, -31.8],
-      [-1.2, 57.5, -31.8],
+      [-5.2, 58.1, -31.4],
+      [-1.2, 58.1, -31.4],
       'auto',
       'Ascent Bar E4-C',
+      { mode: 'cables', ceilingY: 65.5 },
+    );
+
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower ascent recovery bar beneath E4-B/E4-C
+    this.addOverheadBar(
+      [-5.0, 52.8, -28.0],
+      [-1.4, 52.8, -28.0],
+      'auto',
+      'Lower Ascent Recovery Bar REC-E',
+      { mode: 'cables', ceilingY: 65.5 },
+    );
+
+    // PHASE 8.2 OPTIONAL SHORTCUT E (East High-Momentum Express from E3 -> E5, bypassing E4-A/B/C!)
+    // Compact steel perch + 2 Cyan precision bars for skilled momentum-chainers
+    this.addBlock([1.6, 53.65, -24.0], [2.2, 0.35, 2.2], 'rusted_steel', {
+      catchKind: 'precision',
+      label: 'Ascent Shortcut Perch E-ALT1',
+      matOverride: this.mats.darkSteel,
+    });
+    this.addOverheadBar(
+      [0.1, 56.8, -28.0],
+      [3.1, 56.8, -28.0],
+      'precision',
+      'Ascent Shortcut Bar E-ALT2',
+      { mode: 'cables', ceilingY: 65.5 },
+    );
+    this.addOverheadBar(
+      [-0.2, 58.6, -31.8],
+      [2.8, 58.6, -31.8],
+      'precision',
+      'Ascent Shortcut Launch Bar E-ALT3',
       { mode: 'cables', ceilingY: 65.5 },
     );
 
@@ -1008,13 +1093,13 @@ export class TheBottomBuilder {
     this.addLedgeVisualTrim([-5.4, 58.31, -33.68], [-1.0, 58.31, -33.68], 'auto');
 
     // E6a: High Concrete Step Ledge (y = 60.8m, dy = +2.5m manual ledge-mantle)
-    this.addBlock([-3.2, 60.5, -39.6], [4.0, 0.6, 2.8], 'concrete', { label: 'Ascent Upper Ledge E6' });
-    this.addLedgeVisualTrim([-5.0, 60.81, -38.18], [-1.4, 60.81, -38.18], 'auto');
+    this.addBlock([-3.2, 60.5, -39.6], [3.4, 0.6, 2.4], 'concrete', { label: 'Ascent Upper Ledge E6' });
+    this.addLedgeVisualTrim([-4.7, 60.81, -38.38], [-1.7, 60.81, -38.38], 'auto');
 
     // E6b: Final Amber Bar launching to the Summit Overlook (suspended by cables from Summit Gantry Arm)
     this.addOverheadBar(
-      [-5.2, 63.4, -43.4],
-      [-1.2, 63.4, -43.4],
+      [-5.2, 63.9, -43.0],
+      [-1.2, 63.9, -43.0],
       'auto',
       'Final Ascent Bar E6-B',
       { mode: 'cables', ceilingY: 69.0 },

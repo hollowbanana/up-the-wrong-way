@@ -434,16 +434,24 @@ export class TheWrongNeighborhoodBuilder {
 
     this.root.add(bodyGroup);
 
-    // Optional decorative brick chimney on a safe outer corner of the roof
+    // Optional decorative brick chimney on a safe outer corner of the roof (solid collider, non-climbable)
     if (options?.chimneyCorner) {
       const [cx, cz] = options.chimneyCorner;
+      const chimX = pos[0] + cx;
+      const chimY = pos[1] + size[1] * 0.5 + 0.77;
+      const chimZ = pos[2] + cz;
       const chim = new THREE.Mesh(
         new THREE.BoxGeometry(0.95, 1.55, 0.95),
         this.mats.weatheredBrick,
       );
-      chim.position.set(pos[0] + cx, pos[1] + size[1] * 0.5 + 0.77, pos[2] + cz);
+      chim.position.set(chimX, chimY, chimZ);
       chim.castShadow = true;
       this.root.add(chim);
+      this.physics.createStaticBox(
+        { x: chimX, y: chimY, z: chimZ },
+        { x: 0.475, y: 0.775, z: 0.475 },
+        { surface: 'concrete', climbable: false, label: 'Brick Chimney' },
+      );
     }
   }
 
@@ -1005,8 +1013,8 @@ export class TheWrongNeighborhoodBuilder {
   // Transition from THE ASCENSION SHAFT onto an impossible suburban street
   // ===========================================================================
   private buildSectionA_Arrival(): void {
-    // WNA1: Arrival Sidewalk Bridge flush with ME15 North edge (z = -221.2, top = 283.35m)
-    this.addRoadSlab([3.0, 283.1, -225.2], [5.2, 0.5, 8.4], 'Arrival Sidewalk Bridge WNA1', {
+    // WNA1: Arrival Sidewalk Bridge flush with ME15 North edge (z = -221.2, top = 283.35m, stops cleanly south of WNA2)
+    this.addRoadSlab([3.0, 283.1, -224.9], [5.2, 0.5, 7.8], 'Arrival Sidewalk Bridge WNA1', {
       isAsphalt: false,
     });
     this.addLedgeVisualTrim([0.6, 283.36, -221.02], [5.4, 283.36, -221.02], 'auto');
@@ -1042,22 +1050,27 @@ export class TheWrongNeighborhoodBuilder {
     this.addMailboxProp([7.8, 284.7, -236.2], -Math.PI * 0.5, 0.07);
     this.addStreetlightProp([7.9, 284.7, -238.2], Math.PI);
     this.addAbandonedBicycle([6.9, 284.7, -230.8], 0.4);
-    this.addSuspendedTree([11.8, 285.0, -235.5], 1.15);
+    this.addSuspendedTree([14.4, 283.5, -235.5], 1.15);
 
     // Framing Suburban House across the street (East, strictly outside play corridor)
-    this.addDecorativeHouse([16.8, 288.2, -234.0], [8.0, 6.2, 7.6], [0, -Math.PI * 0.5, 0.04], this.mats.sidingCream, {
+    this.addDecorativeHouse([20.6, 288.2, -234.0], [8.0, 6.2, 7.6], [0, -Math.PI * 0.5, 0.04], this.mats.sidingCream, {
       litFace: 'south',
       withLawn: true,
     });
 
-    // WNA3: House A1 Front Porch Deck (West -X, top = 286.7m, dy = +2.0m mantle)
-    this.addPorchDeck([-4.2, 286.45, -234.0], [4.4, 0.5, 5.4], 'House A1 Porch WNA3', 'wood');
-    this.addLedgeVisualTrim([-1.98, 286.71, -236.4], [-1.98, 286.71, -231.6], 'auto');
-    // House A1 body sits West of WNA3 (x = -10.8) so porch headroom is 100% open!
-    this.addDecorativeHouse([-10.8, 288.5, -234.0], [7.2, 6.0, 7.4], [0, Math.PI * 0.5, 0], this.mats.sidingBlue, {
+    // WNA3: House A1 Front Porch Deck (West -X, top = 286.7m, dy = +2.0m mantle, clear of WNA2 edge)
+    this.addPorchDeck([-4.8, 286.45, -234.0], [4.4, 0.5, 5.4], 'House A1 Porch WNA3', 'wood');
+    this.addLedgeVisualTrim([-2.58, 286.71, -236.4], [-2.58, 286.71, -231.6], 'auto');
+    // House A1 body sits West of WNA3 (x = -11.4) with solid non-climbable collision so players cannot clip inside!
+    this.addDecorativeHouse([-11.4, 288.5, -234.0], [7.2, 6.0, 7.4], [0, Math.PI * 0.5, 0], this.mats.sidingBlue, {
       litFace: 'south',
       withLawn: false,
     });
+    this.physics.createStaticBox(
+      { x: -11.4, y: 288.5, z: -234.0 },
+      { x: 3.7, y: 3.0, z: 3.6 },
+      { surface: 'wood', climbable: false, label: 'House A1 Wall' },
+    );
 
     // WNA4: Garage Shingle Roof Step (North -Z, top = 288.9m, dy = +2.2m mantle)
     this.addRooftopDeck([-4.2, 288.65, -240.0], [5.4, 0.5, 5.4], 'Garage Roof WNA4', {
@@ -1068,10 +1081,10 @@ export class TheWrongNeighborhoodBuilder {
     });
     this.addLedgeVisualTrim([-6.6, 288.91, -237.28], [-1.8, 288.91, -237.28], 'auto');
 
-    // WNA5: Streetlight Arm Swing Bar (Amber auto, heading North -Z)
+    // WNA5: Streetlight Arm Swing Bar (Amber auto, heading North -Z, cleanly above WNA6 underside)
     this.addOverheadBar(
-      [-6.0, 291.7, -244.8],
-      [-2.4, 291.7, -244.8],
+      [-6.0, 292.3, -244.8],
+      [-2.4, 292.3, -244.8],
       'auto',
       'Maple Streetlight Bar WNA5',
       'streetlight',
@@ -1084,7 +1097,7 @@ export class TheWrongNeighborhoodBuilder {
     this.addLedgeVisualTrim([-6.7, 292.61, -247.48], [-1.7, 292.61, -247.48], 'auto');
     this.addYardBench([-5.9, 292.6, -251.9], 0.35);
     this.addForgottenToyWagon([-2.2, 292.6, -252.0], -0.45);
-    this.addSuspendedTree([-9.6, 293.0, -250.8], 1.05);
+    this.addSuspendedTree([-12.4, 291.4, -250.8], 1.05);
 
     // WNA7: Narrow Backyard Wooden Fence Walk (East +X, width 0.44m)
     this.addNarrowFenceWalk([1.3, 292.5, -250.2], [5.4, 0.32, 0.44], 'Backyard Fence WNA7');
@@ -1094,23 +1107,27 @@ export class TheWrongNeighborhoodBuilder {
     this.addLedgeVisualTrim([3.98, 294.71, -252.6], [3.98, 294.71, -247.8], 'auto');
     this.addMailboxProp([8.9, 294.7, -248.0], -0.3, -0.06);
 
-    // WNA9: House A2 Shingle Roof Deck (North -Z, top = 296.9m, dy = +2.2m mantle)
-    this.addRooftopDeck([6.8, 296.65, -256.2], [5.6, 0.5, 5.4], 'House A2 Roof WNA9', {
+    // WNA9: House A2 Shingle Roof Deck (North -Z, offset slightly east for angled rooftop leap, top = 296.9m)
+    this.addRooftopDeck([7.6, 296.65, -256.2], [4.6, 0.5, 4.6], 'House A2 Roof WNA9', {
       sidingMat: this.mats.sidingSage,
       houseHeight: 4.8,
       litWindowFace: 'west',
-      chimneyCorner: [2.1, -2.0],
+      chimneyCorner: [1.7, -1.7],
     });
-    this.addLedgeVisualTrim([4.3, 296.91, -253.48], [9.3, 296.91, -253.48], 'auto');
+    this.addLedgeVisualTrim([5.5, 296.91, -253.88], [9.7, 296.91, -253.88], 'auto');
 
-    // WNA10: Telephone Pole Precision Cross-Arm Bar (Cyan precision, heading North -Z)
+    // WNA10: Telephone Pole Precision Cross-Arm Bar (Cyan precision, heading North -Z, clear of WNB1 underside)
     this.addOverheadBar(
-      [5.0, 299.7, -260.8],
-      [8.6, 299.7, -260.8],
+      [5.0, 300.35, -260.1],
+      [8.6, 300.35, -260.1],
       'precision',
       'Utility Cross-Arm Bar WNA10',
       'powerline',
     );
+
+    // PHASE 8.2 FALL-RECOVERY: Lower residential balcony beneath WNA10 utility cross-arm
+    this.addPorchDeck([6.8, 295.4, -260.2], [2.6, 0.36, 2.2], 'Lower Maple Recovery Balcony REC-WNA', 'wood');
+    this.addLedgeVisualTrim([5.5, 295.59, -259.08], [8.1, 295.59, -259.08], 'auto');
 
     // Power lines running atmospherically along Section A east flank
     this.addTelephonePolePairWithLines([14.2, 284.7, -238.0], [14.2, 296.0, -258.0], 8.6);
@@ -1149,112 +1166,139 @@ export class TheWrongNeighborhoodBuilder {
     this.addStreetlightProp([10.1, 300.6, -263.6], Math.PI * 0.75);
 
     // WNB2: Suspended Road Fragment West (-X, gap 2.3m, top = 301.48m)
-    this.addRoadSlab([-0.8, 301.2, -266.2], [4.8, 0.55, 5.0], 'Suspended Road Fragment WNB2', {
+    this.addRoadSlab([-0.8, 301.2, -266.2], [4.4, 0.55, 4.6], 'Suspended Road Fragment WNB2', {
       isAsphalt: true,
       centerDashAxis: 'x',
     });
-    this.addLedgeVisualTrim([1.62, 301.49, -268.4], [1.62, 301.49, -264.0], 'auto');
-    this.addMailboxProp([-2.6, 301.48, -268.1], 0.2, 0.08);
+    this.addLedgeVisualTrim([1.42, 301.49, -268.2], [1.42, 301.49, -264.2], 'auto');
+    this.addMailboxProp([-2.5, 301.48, -267.9], 0.2, 0.08);
 
     // WNB3: Suburban House B1 Rooftop (West -X, top = 303.5m, dy = +2.02m mantle)
-    this.addRooftopDeck([-7.4, 303.25, -266.2], [5.8, 0.5, 5.6], 'House B1 Rooftop WNB3', {
+    this.addRooftopDeck([-7.4, 303.25, -266.2], [5.2, 0.5, 5.0], 'House B1 Rooftop WNB3', {
       sidingMat: this.mats.sidingOchre,
       houseHeight: 5.0,
       litWindowFace: 'east',
-      chimneyCorner: [-2.2, 2.0],
+      chimneyCorner: [-2.0, 1.8],
     });
-    this.addLedgeVisualTrim([-4.48, 303.51, -268.7], [-4.48, 303.51, -263.7], 'auto');
+    this.addLedgeVisualTrim([-4.78, 303.51, -268.4], [-4.78, 303.51, -264.0], 'auto');
 
-    // WNB4: House B2 Rooftop (Roof-to-Roof Jump North -Z, gap 2.4m, top = 304.5m, dy = +1.0m)
-    this.addRooftopDeck([-7.4, 304.25, -274.2], [5.6, 0.5, 5.6], 'House B2 Rooftop WNB4', {
+    // WNB4: House B2 Rooftop (Roof-to-Roof Jump North -Z, gap 2.6m, top = 304.5m, dy = +1.0m)
+    this.addRooftopDeck([-7.4, 304.25, -274.2], [5.0, 0.5, 5.2], 'House B2 Rooftop WNB4', {
       sidingMat: this.mats.sidingBlue,
       houseHeight: 5.2,
       litWindowFace: 'south',
-      chimneyCorner: [-2.1, -2.0],
+      chimneyCorner: [-1.9, -1.9],
     });
-    this.addLedgeVisualTrim([-9.9, 304.51, -271.38], [-4.9, 304.51, -271.38], 'auto');
+    this.addLedgeVisualTrim([-9.6, 304.51, -271.58], [-5.2, 304.51, -271.58], 'auto');
 
-    // WNB5: Streetlight Arm Swing Bar (Amber auto, heading East +X)
+    // PHASE 8 ALTERNATE NEIGHBORHOOD PATH: High-wire telephone pole shortcut North from WNB4 toward WNB12!
     this.addOverheadBar(
-      [-2.6, 307.3, -276.0],
-      [-2.6, 307.3, -272.4],
+      [-9.0, 307.9, -278.2],
+      [-5.8, 307.9, -278.2],
+      'precision',
+      'Utility Line Shortcut Bar WNB-ALT1',
+      'powerline',
+    );
+    this.addPorchDeck([-7.4, 308.0, -281.6], [2.4, 0.36, 2.4], 'Telephone Transformer Platform WNB-ALT2', 'wood');
+    this.addOverheadBar(
+      [-9.0, 311.8, -284.6],
+      [-5.8, 311.8, -284.6],
+      'precision',
+      'Utility Line Shortcut Bar WNB-ALT3',
+      'powerline',
+    );
+
+    // WNB5: Streetlight Arm Swing Bar (Amber auto, heading East +X, clear of WNB6 underside)
+    this.addOverheadBar(
+      [-2.6, 307.9, -276.0],
+      [-2.6, 307.9, -272.4],
       'auto',
       'Elm Streetlight Bar WNB5',
       'streetlight',
     );
 
     // WNB6: Apartment Balcony Deck (top = 308.2m)
-    this.addPorchDeck([2.6, 307.95, -274.2], [5.4, 0.5, 5.4], 'Apartment Balcony WNB6', 'concrete');
-    this.addLedgeVisualTrim([-0.12, 308.21, -276.6], [-0.12, 308.21, -271.8], 'auto');
-    // Framing 3-story weathered brick apartment facade strictly North of WNB6/WNB7 (z = -280.6, clear of climb!)
-    this.addDecorativeApartment([3.6, 312.5, -281.2], [11.5, 11.2, 6.2], [0, 0, 0], 'south');
+    this.addPorchDeck([2.6, 307.95, -274.2], [5.0, 0.5, 4.8], 'Apartment Balcony WNB6', 'concrete');
+    this.addLedgeVisualTrim([0.08, 308.21, -276.3], [0.08, 308.21, -272.1], 'auto');
+    // Phase 8.1: Narrowed Brick Apartment depth (4.2m, Z in [-281.6..-277.4]) so WNB10/WNB11 at Z=-282.6 have 1.0m clean clearance!
+    this.addDecorativeApartment([1.2, 312.5, -279.5], [8.6, 11.2, 4.2], [0, 0, 0], 'south');
+    this.physics.createStaticBox(
+      { x: 1.2, y: 312.5, z: -279.5 },
+      { x: 4.3, y: 5.6, z: 2.1 },
+      { surface: 'concrete', climbable: false, label: 'Brick Apartment Facade' },
+    );
 
     // WNB7: Apartment Upper Balcony Step (East +X, top = 310.4m, dy = +2.2m mantle)
-    this.addPorchDeck([8.2, 310.15, -274.2], [4.6, 0.5, 4.6], 'Apartment Upper Balcony WNB7', 'concrete');
-    this.addLedgeVisualTrim([5.88, 310.41, -276.2], [5.88, 310.41, -272.2], 'auto');
+    this.addPorchDeck([8.2, 310.15, -274.2], [4.2, 0.5, 4.2], 'Apartment Upper Balcony WNB7', 'concrete');
+    this.addLedgeVisualTrim([6.08, 310.41, -276.0], [6.08, 310.41, -272.4], 'auto');
 
-    // WNB8: Narrow Wooden Picket Fence Beam (North -Z, width 0.44m)
-    this.addNarrowFenceWalk([8.2, 310.3, -279.2], [0.44, 0.34, 5.4], 'Narrow Fence Walk WNB8');
+    // WNB8: Narrow Wooden Picket Fence Beam (North -Z, width 0.42m, 100% clear of apartment!)
+    this.addNarrowFenceWalk([8.2, 310.3, -279.2], [0.42, 0.34, 5.8], 'Narrow Fence Walk WNB8');
 
     // WNB9: Suspended Curb & Bus-Stop Slab (North -Z, top = 312.53m, dy = +2.06m mantle)
-    this.addRoadSlab([8.2, 312.25, -284.4], [5.6, 0.55, 5.0], 'Suspended Bus-Stop Slab WNB9', {
+    this.addRoadSlab([8.2, 312.25, -284.4], [5.2, 0.55, 4.8], 'Suspended Bus-Stop Slab WNB9', {
       isAsphalt: false,
     });
-    this.addLedgeVisualTrim([5.7, 312.54, -281.88], [10.7, 312.54, -281.88], 'auto');
+    this.addLedgeVisualTrim([5.9, 312.54, -281.98], [10.5, 312.54, -281.98], 'auto');
     this.addYardBench([9.8, 312.53, -285.8], -Math.PI * 0.5);
     this.addForgottenToyWagon([9.7, 312.53, -283.1], 0.6);
 
-    // WNB10 -> WNB11: Twin Telephone Pole Swing Bars heading West (-X)
+    // WNB10 -> WNB11: Twin Telephone Pole Swing Bars heading West (-X, clear of Brick Apartment & WNB12 underside)
     this.addOverheadBar(
-      [3.3, 315.3, -286.2],
-      [3.3, 315.3, -282.6],
+      [3.3, 315.7, -286.2],
+      [3.3, 315.7, -282.6],
       'auto',
       'Telephone Pole Bar WNB10',
       'powerline',
     );
     this.addOverheadBar(
-      [-0.9, 316.8, -286.2],
-      [-0.9, 316.8, -282.6],
+      [-0.9, 317.5, -286.2],
+      [-0.9, 317.5, -282.6],
       'precision',
       'Power-Line Precision Bar WNB11',
       'powerline',
     );
 
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower suspended wooden balcony beneath WNB10-WNB11
+    this.addPorchDeck([1.2, 312.1, -284.4], [2.6, 0.36, 2.2], 'Lower Balcony Recovery Ledge REC-WNB', 'wood');
+    this.addLedgeVisualTrim([-0.12, 312.29, -285.4], [-0.12, 312.29, -283.4], 'auto');
+    this.addLedgeVisualTrim([2.52, 312.29, -285.4], [2.52, 312.29, -283.4], 'auto');
+
     // WNB12: Suspended Elm Avenue Overpass Deck (top = 317.7m)
-    this.addRoadSlab([-6.4, 317.4, -284.4], [5.6, 0.6, 5.6], 'Elm Overpass Deck WNB12', {
+    this.addRoadSlab([-6.4, 317.4, -284.4], [5.4, 0.6, 5.4], 'Elm Overpass Deck WNB12', {
       isAsphalt: true,
       centerDashAxis: 'z',
     });
-    this.addLedgeVisualTrim([-3.58, 317.71, -286.9], [-3.58, 317.71, -281.9], 'auto');
-    this.addStreetlightProp([-8.6, 317.7, -286.4], 0.2);
+    this.addLedgeVisualTrim([-3.68, 317.71, -286.8], [-3.68, 317.71, -282.0], 'auto');
+    this.addStreetlightProp([-8.5, 317.7, -286.4], 0.2);
 
     // NOTE: WNB13 (WN_CREAK_PORCH) is a weight-reactive creaking suspended wooden porch
     // built in EnvironmentSystem at [-6.4, 319.5, -291.2] (size 4.0 x 0.36 x 4.2)!
 
     // WNB14: House B3 Upper Roof Deck (North -Z, top = 321.8m, dy = +2.12m mantle from WNB13)
-    this.addRooftopDeck([-6.4, 321.55, -297.6], [5.6, 0.5, 5.4], 'House B3 Upper Roof WNB14', {
+    this.addRooftopDeck([-6.4, 321.55, -297.6], [5.2, 0.5, 5.0], 'House B3 Upper Roof WNB14', {
       sidingMat: this.mats.sidingCream,
       houseHeight: 5.0,
       litWindowFace: 'east',
-      chimneyCorner: [-2.1, -2.0],
+      chimneyCorner: [-2.0, -1.8],
     });
-    this.addLedgeVisualTrim([-8.9, 321.81, -294.88], [-3.9, 321.81, -294.88], 'auto');
+    this.addLedgeVisualTrim([-8.7, 321.81, -295.08], [-4.1, 321.81, -295.08], 'auto');
 
-    // WNB15: Streetlight Swing Bar heading East (+X) into Section C
+    // WNB15: Streetlight Swing Bar heading East (+X) into Section C (clear of WNC1 underside)
     this.addOverheadBar(
-      [-1.5, 324.6, -299.4],
-      [-1.5, 324.6, -295.8],
+      [-1.9, 325.25, -299.4],
+      [-1.9, 325.25, -295.8],
       'auto',
       'Oak Terrace Streetlight Bar WNB15',
       'streetlight',
     );
 
-    // Framing surreal houses along Section B West flank
-    this.addDecorativeHouse([-17.5, 311.0, -278.0], [8.2, 6.4, 7.6], [0.06, 0.3, -0.08], this.mats.sidingSage, {
+    // Framing surreal houses along Section B West flank (pushed clear of climb corridor)
+    this.addDecorativeHouse([-21.5, 311.0, -278.0], [8.2, 6.4, 7.6], [0.06, 0.3, -0.08], this.mats.sidingSage, {
       litFace: 'east',
       withLawn: true,
     });
-    this.addSuspendedTree([-14.8, 322.0, -293.0], 1.2);
+    this.addSuspendedTree([-16.8, 320.5, -293.0], 1.2);
     this.addTelephonePolePairWithLines([-13.5, 304.0, -268.0], [-13.5, 318.0, -290.0], 8.4);
   }
 
@@ -1289,21 +1333,20 @@ export class TheWrongNeighborhoodBuilder {
     this.addAbandonedBicycle([6.8, 325.5, -299.6], -0.8);
 
     // WNC2: House C1 Porch Landing (North -Z, top = 327.7m, dy = +2.2m mantle)
-    this.addPorchDeck([4.2, 327.45, -304.2], [5.2, 0.5, 4.8], 'House C1 Porch WNC2', 'wood');
-    this.addLedgeVisualTrim([1.9, 327.71, -301.78], [6.5, 327.71, -301.78], 'auto');
+    this.addPorchDeck([4.2, 327.45, -304.2], [4.8, 0.5, 4.4], 'House C1 Porch WNC2', 'wood');
+    this.addLedgeVisualTrim([2.0, 327.71, -301.98], [6.4, 327.71, -301.98], 'auto');
 
-    // OPTIONAL PRECISION SHORTCUT (WNC_SC1 -> WNC_SC2):
-    // From WNC2 straight North to WNC7, skipping WNC3–WNC6!
+    // OPTIONAL PRECISION SHORTCUT (Phase 8.1: shifted west clear of WNC4 & raised to clear WNC7 underside!)
     this.addOverheadBar(
-      [2.4, 330.6, -308.6],
-      [6.0, 330.6, -308.6],
+      [1.4, 331.0, -308.8],
+      [5.0, 331.0, -308.8],
       'precision',
       'Shortcut Clothesline Bar WNC-SC1',
       'powerline',
     );
     this.addOverheadBar(
-      [1.8, 332.2, -312.8],
-      [5.4, 332.2, -312.8],
+      [1.0, 334.9, -312.4],
+      [4.6, 334.9, -312.4],
       'precision',
       'Shortcut Eave Bar WNC-SC2',
       'powerline',
@@ -1311,103 +1354,117 @@ export class TheWrongNeighborhoodBuilder {
 
     // MAIN ROUTE:
     // WNC3: House C1 Second-Floor Balcony (East +X, top = 329.9m, dy = +2.2m mantle)
-    this.addPorchDeck([9.6, 329.65, -304.2], [4.6, 0.5, 4.6], 'House C1 Balcony WNC3', 'wood');
-    this.addLedgeVisualTrim([7.28, 329.91, -306.2], [7.28, 329.91, -302.2], 'auto');
+    this.addPorchDeck([9.6, 329.65, -304.2], [3.8, 0.5, 3.8], 'House C1 Balcony WNC3', 'wood');
+    this.addLedgeVisualTrim([7.68, 329.91, -305.9], [7.68, 329.91, -302.5], 'auto');
     this.addDecorativeHouse([16.5, 332.5, -304.2], [7.6, 6.2, 7.2], [0, -Math.PI * 0.5, 0], this.mats.sidingCream, {
       litFace: 'south',
     });
+    this.physics.createStaticBox(
+      { x: 16.5, y: 332.5, z: -304.2 },
+      { x: 3.6, y: 3.1, z: 3.8 },
+      { surface: 'wood', climbable: false, label: 'House C1 Wall' },
+    );
 
-    // WNC4: House C1 Main Shingle Roof (North -Z, top = 332.1m, dy = +2.2m mantle)
-    this.addRooftopDeck([9.6, 331.85, -310.2], [5.6, 0.5, 5.4], 'House C1 Roof WNC4', {
-      sidingMat: this.mats.sidingBlue,
-      houseHeight: 5.0,
-      litWindowFace: 'west',
-      chimneyCorner: [2.1, 2.0],
-    });
-    this.addLedgeVisualTrim([7.1, 332.11, -307.48], [12.1, 332.11, -307.48], 'auto');
+    // PHASE 8.2 ARCHITECTURAL VARIETY (breaks repetitive 4-box mantle staircase WNC2->WNC5!):
+    // Streetlight swing bar WNC4-BAR launching from WNC3 Balcony directly onto compact Brick Chimney WNC5!
+    this.addOverheadBar(
+      [7.8, 333.0, -309.4],
+      [11.4, 333.0, -309.4],
+      'auto',
+      'House C1 Streetlight Bar WNC4-BAR',
+      'streetlight',
+    );
 
-    // WNC5: Brick Chimney Step (North -Z, top = 334.05m, dy = +1.95m mantle)
-    this.addBlock([9.6, 333.75, -315.4], [3.6, 0.6, 3.4], 'concrete', {
+    // WNC5: Brick Chimney Step (North -Z, compact 3.0x3.0 landing, top = 334.05m)
+    this.addBlock([9.6, 333.75, -315.4], [3.0, 0.6, 3.0], 'concrete', {
       label: 'Brick Chimney Stack WNC5',
       matOverride: this.mats.weatheredBrick,
     });
-    this.addLedgeVisualTrim([8.0, 334.06, -313.68], [11.2, 334.06, -313.68], 'auto');
-    // Chimney flue shaft extending downwards visually
-    const shaft = new THREE.Mesh(
-      new THREE.BoxGeometry(2.8, 6.5, 2.6),
-      this.mats.weatheredBrick,
-    );
-    shaft.position.set(9.6, 330.2, -315.4);
-    this.root.add(shaft);
+    this.addLedgeVisualTrim([8.2, 334.06, -313.88], [11.0, 334.06, -313.88], 'auto');
+    // Chimney flue shaft extending downwards (solid collider so falling players cannot clip through masonry!)
+    this.addBlock([9.6, 330.2, -315.4], [2.8, 6.5, 2.6], 'concrete', {
+      climbable: false,
+      label: 'Brick Chimney Flue Shaft',
+      matOverride: this.mats.weatheredBrick,
+    });
 
-    // WNC6: Narrow Wooden Roof Eave Beam (West -X, width 0.44m, flush with WNC5)
-    this.addNarrowFenceWalk([6.2, 333.9, -316.6], [3.6, 0.3, 0.44], 'Roof Eave Beam WNC6');
+    // WNC6: Narrow Wooden Roof Eave Beam (West -X, width 0.42m, flush with WNC5)
+    this.addNarrowFenceWalk([6.2, 333.9, -316.6], [3.8, 0.3, 0.42], 'Roof Eave Beam WNC6');
 
     // WNC7: House C2 Sunroom Roof (West -X, top = 335.4m, dy = +1.35m step/jump)
-    this.addRooftopDeck([2.2, 335.15, -317.8], [5.6, 0.5, 5.2], 'House C2 Sunroom Roof WNC7', {
+    this.addRooftopDeck([2.2, 335.15, -317.8], [5.2, 0.5, 4.8], 'House C2 Sunroom Roof WNC7', {
       sidingMat: this.mats.sidingSage,
       houseHeight: 4.8,
       litWindowFace: 'south',
-      chimneyCorner: [2.0, -1.9],
+      chimneyCorner: [1.9, -1.7],
     });
-    this.addLedgeVisualTrim([5.02, 335.41, -320.0], [5.02, 335.41, -315.6], 'auto');
-    this.addLedgeVisualTrim([-0.3, 335.41, -315.18], [4.7, 335.41, -315.18], 'precision');
+    this.addLedgeVisualTrim([4.82, 335.41, -319.8], [4.82, 335.41, -315.8], 'auto');
+    this.addLedgeVisualTrim([-0.1, 335.41, -315.38], [4.5, 335.41, -315.38], 'precision');
 
-    // WNC8: House C2 -> C3 Streetlight Swing Bar (Amber auto, heading West -X)
+    // WNC8: House C2 -> C3 Streetlight Swing Bar (Amber auto, heading West -X, clear of WNC9 underside)
     this.addOverheadBar(
-      [-2.5, 338.2, -319.6],
-      [-2.5, 338.2, -316.0],
+      [-2.5, 338.85, -319.6],
+      [-2.5, 338.85, -316.0],
       'auto',
       'Oak Streetlight Bar WNC8',
       'streetlight',
     );
 
     // WNC9: House C3 Wrap-Around Porch (top = 339.1m)
-    this.addPorchDeck([-7.8, 338.85, -317.8], [5.6, 0.5, 5.4], 'House C3 Porch WNC9', 'wood');
-    this.addLedgeVisualTrim([-4.98, 339.11, -320.2], [-4.98, 339.11, -315.4], 'auto');
+    this.addPorchDeck([-7.8, 338.85, -317.8], [5.2, 0.5, 5.0], 'House C3 Porch WNC9', 'wood');
+    this.addLedgeVisualTrim([-5.18, 339.11, -320.0], [-5.18, 339.11, -315.6], 'auto');
     // Architectural inconsistency: mailbox mounted sideways on the porch corner!
-    this.addMailboxProp([-10.1, 339.1, -315.8], 0.4, Math.PI * 0.45);
-    this.addYardBench([-9.6, 339.1, -319.2], Math.PI * 0.5);
+    this.addMailboxProp([-9.9, 339.1, -315.8], 0.4, Math.PI * 0.45);
+    this.addYardBench([-9.5, 339.1, -319.0], Math.PI * 0.5);
 
-    // WNC10: Apartment Brick Ledge Step 1 (North -Z, top = 341.3m, dy = +2.2m mantle)
-    this.addPorchDeck([-7.8, 341.05, -323.8], [4.8, 0.5, 4.6], 'Apartment Ledge WNC10', 'concrete');
-    this.addLedgeVisualTrim([-10.0, 341.31, -321.48], [-5.6, 341.31, -321.48], 'auto');
+    // WNC10: Apartment Brick Ledge Step 1 (North -Z, compact 3.8x3.8m, top = 341.3m, dy = +2.2m mantle)
+    this.addPorchDeck([-7.8, 341.05, -323.8], [3.8, 0.5, 3.8], 'Apartment Ledge WNC10', 'concrete');
+    this.addLedgeVisualTrim([-9.5, 341.31, -321.88], [-6.1, 341.31, -321.88], 'auto');
     // Framing brick apartment to the West of WNC10 (strictly outside climb corridor)
     this.addDecorativeApartment([-14.6, 343.0, -323.8], [7.2, 12.0, 9.0], [0, 0, 0], 'east');
 
-    // WNC11: Apartment Brick Ledge Step 2 (East +X, top = 343.5m, dy = +2.2m mantle)
-    this.addPorchDeck([-2.4, 343.25, -323.8], [4.6, 0.5, 4.6], 'Apartment Upper Ledge WNC11', 'concrete');
-    this.addLedgeVisualTrim([-4.72, 343.51, -325.8], [-4.72, 343.51, -321.8], 'auto');
+    // WNC11: Apartment Brick Ledge Step 2 (East +X, staggered south by 0.9m for angled balcony jump, top = 343.5m)
+    this.addPorchDeck([-2.4, 343.25, -322.9], [3.8, 0.5, 3.8], 'Apartment Upper Ledge WNC11', 'concrete');
+    this.addLedgeVisualTrim([-4.32, 343.51, -324.6], [-4.32, 343.51, -321.2], 'auto');
 
     // NOTE: WNC12 (WN_CREAK_BALCONY) is a weight-reactive creaking wooden balcony bridge
     // built in EnvironmentSystem at [3.2, 344.3, -323.8] (size 4.4 x 0.34 x 3.6)!
 
     // WNC13: House C4 Rooftop Terrace (East +X, top = 346.6m, dy = +2.13m mantle from WNC12)
-    this.addRooftopDeck([9.2, 346.35, -323.8], [5.4, 0.5, 5.4], 'House C4 Rooftop WNC13', {
+    this.addRooftopDeck([9.2, 346.35, -323.8], [5.0, 0.5, 5.0], 'House C4 Rooftop WNC13', {
       sidingMat: this.mats.sidingOchre,
       houseHeight: 5.2,
       litWindowFace: 'south',
-      chimneyCorner: [2.0, 2.0],
+      chimneyCorner: [1.9, 1.9],
     });
-    this.addLedgeVisualTrim([6.48, 346.61, -326.2], [6.48, 346.61, -321.4], 'auto');
+    this.addLedgeVisualTrim([6.68, 346.61, -326.0], [6.68, 346.61, -321.6], 'auto');
 
-    // WNC14 -> WNC15: Twin Power-Line Swing Bars heading North (-Z) into Section D
+    // WNC14 -> WNC15: Twin Power-Line Swing Bars heading North (-Z) into Section D (clear of WND1 underside)
     this.addOverheadBar(
-      [7.4, 349.4, -328.4],
-      [11.0, 349.4, -328.4],
+      [7.4, 349.8, -328.1],
+      [11.0, 349.8, -328.1],
       'auto',
       'Oak Power-Line Bar WNC14',
       'powerline',
     );
     this.addOverheadBar(
-      [7.4, 350.9, -332.5],
-      [11.0, 350.9, -332.5],
+      [7.4, 351.65, -332.0],
+      [11.0, 351.65, -332.0],
       'precision',
       'Impossible Entry Bar WNC15',
       'powerline',
     );
 
-    this.addSuspendedTree([15.2, 336.0, -318.0], 1.15);
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower power-line catch bar beneath WNC14-WNC15
+    this.addOverheadBar(
+      [7.6, 346.2, -330.5],
+      [10.8, 346.2, -330.5],
+      'auto',
+      'Lower Clothesline Recovery Bar REC-WNC',
+      'powerline',
+    );
+
+    this.addSuspendedTree([17.8, 334.5, -318.0], 1.15);
   }
 
   // ===========================================================================
@@ -1495,10 +1552,29 @@ export class TheWrongNeighborhoodBuilder {
     });
     this.addLedgeVisualTrim([-7.6, 357.01, -341.58], [-2.8, 357.01, -341.58], 'auto');
 
-    // WND5: Streetlight Arm Swing Bar (Amber auto, heading North -Z)
+    // PHASE 8.2 ALTERNATIVE ROUTE (WND-ALT): Inverted-Eave Rooftop Express from WND4 -> WND8!
+    // Skips WND5->WND6->WND7 via a high-risk precision clothesline bar + narrow floating porch + precision bar!
     this.addOverheadBar(
-      [-7.0, 359.8, -348.8],
-      [-3.4, 359.8, -348.8],
+      [0.4, 360.2, -346.0],
+      [0.4, 360.2, -342.4],
+      'precision',
+      'Inverted Eave Shortcut Bar WND-ALT1',
+      'powerline',
+    );
+    this.addPorchDeck([5.6, 360.3, -345.0], [2.4, 0.36, 2.4], 'Suspended Eave Perch WND-ALT2', 'wood');
+    this.addLedgeVisualTrim([4.38, 360.49, -346.0], [4.38, 360.49, -344.0], 'precision');
+    this.addOverheadBar(
+      [4.2, 363.4, -349.0],
+      [7.4, 363.4, -349.0],
+      'precision',
+      'Courtyard Vault Shortcut Bar WND-ALT3',
+      'powerline',
+    );
+
+    // WND5: Streetlight Arm Swing Bar (Amber auto, heading North -Z, clear of WND6 underside)
+    this.addOverheadBar(
+      [-7.0, 360.45, -348.8],
+      [-3.4, 360.45, -348.8],
       'auto',
       'Cedar Streetlight Bar WND5',
       'streetlight',
@@ -1516,7 +1592,7 @@ export class TheWrongNeighborhoodBuilder {
       isAsphalt: false,
     });
     this.addLedgeVisualTrim([2.88, 362.94, -356.7], [2.88, 362.94, -351.7], 'auto');
-    this.addSuspendedTree([9.8, 363.2, -354.2], 0.95);
+    this.addSuspendedTree([12.6, 361.4, -354.2], 0.95);
     this.addYardBench([7.7, 362.93, -352.4], -Math.PI * 0.5);
 
     // NOTE: WND9 (WN_DRIFT_SIDEWALK) is a slow, gentle vertical patrol sidewalk slab
@@ -1535,21 +1611,26 @@ export class TheWrongNeighborhoodBuilder {
     this.addPorchDeck([0.0, 371.25, -366.8], [4.8, 0.5, 4.8], 'House D3 Porch WND11', 'wood');
     this.addLedgeVisualTrim([2.42, 371.51, -368.9], [2.42, 371.51, -364.7], 'auto');
 
-    // WND12 -> WND13: Twin Overhead Power-Line Bars heading West (-X) into Section E
+    // WND12 -> WND13: Twin Overhead Power-Line Bars heading West (-X) into Section E (clear of WNE1 underside)
     this.addOverheadBar(
-      [-4.4, 374.3, -368.6],
-      [-4.4, 374.3, -365.0],
+      [-4.2, 374.7, -368.6],
+      [-4.2, 374.7, -365.0],
       'precision',
       'Cedar Power-Line Precision Bar WND12',
       'powerline',
     );
     this.addOverheadBar(
-      [-8.5, 375.8, -368.6],
-      [-8.5, 375.8, -365.0],
+      [-8.0, 376.55, -368.6],
+      [-8.0, 376.55, -365.0],
       'auto',
       'Last Street Entry Bar WND13',
       'powerline',
     );
+
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Precision suspended recovery balcony beneath WND12-WND13
+    this.addPorchDeck([-6.4, 371.1, -366.8], [2.6, 0.36, 2.2], 'Inverted Eave Recovery Balcony REC-WND', 'wood');
+    this.addLedgeVisualTrim([-5.08, 371.29, -367.8], [-5.08, 371.29, -365.8], 'precision');
+    this.addLedgeVisualTrim([-7.72, 371.29, -367.8], [-7.72, 371.29, -365.8], 'precision');
   }
 
   // ===========================================================================
@@ -1585,95 +1666,119 @@ export class TheWrongNeighborhoodBuilder {
     this.addStreetlightProp([-17.2, 376.7, -369.4], 0.3);
 
     // WNE2: High Suburban Rooftop 1 (North -Z, top = 378.9m, dy = +2.2m mantle)
-    this.addRooftopDeck([-14.2, 378.65, -374.4], [5.6, 0.5, 5.2], 'Skyline Rooftop WNE2', {
+    this.addRooftopDeck([-14.2, 378.65, -374.4], [5.2, 0.5, 5.0], 'Skyline Rooftop WNE2', {
       sidingMat: this.mats.sidingSage,
       houseHeight: 5.0,
       litWindowFace: 'east',
-      chimneyCorner: [-2.1, -1.9],
+      chimneyCorner: [-2.0, -1.8],
     });
-    this.addLedgeVisualTrim([-16.7, 378.91, -371.78], [-11.7, 378.91, -371.78], 'auto');
+    this.addLedgeVisualTrim([-16.5, 378.91, -371.88], [-11.9, 378.91, -371.88], 'auto');
+
+    // PHASE 8.2 ALTERNATIVE ROUTE (WNE-ALT): Skyline Sidewalk Express from WNE2 -> WNE5!
+    // Skips WNE3 and narrow fence WNE4 via a precision power-line bar + narrow floating porch
+    this.addOverheadBar(
+      [-8.8, 381.8, -377.0],
+      [-8.8, 381.8, -373.8],
+      'precision',
+      'Skyline Shortcut Bar WNE-ALT1',
+      'powerline',
+    );
+    this.addPorchDeck([-4.2, 381.0, -376.4], [2.4, 0.36, 2.4], 'Skyline Shortcut Porch WNE-ALT2', 'wood');
+    this.addLedgeVisualTrim([-5.42, 381.19, -377.4], [-5.42, 381.19, -375.4], 'precision');
 
     // WNE3: Long Rooftop Jump to House E2 (North -Z, gap 2.9m, top = 379.8m, dy = +0.9m)
-    this.addRooftopDeck([-14.2, 379.55, -382.6], [5.4, 0.5, 5.4], 'House E2 Rooftop WNE3', {
+    this.addRooftopDeck([-14.2, 379.55, -382.6], [5.0, 0.5, 5.0], 'House E2 Rooftop WNE3', {
       sidingMat: this.mats.sidingOchre,
       houseHeight: 5.2,
       litWindowFace: 'south',
-      chimneyCorner: [-2.0, 2.0],
+      chimneyCorner: [-1.9, 1.9],
     });
-    this.addLedgeVisualTrim([-16.6, 379.81, -379.88], [-11.8, 379.81, -379.88], 'auto');
+    this.addLedgeVisualTrim([-16.4, 379.81, -380.08], [-12.0, 379.81, -380.08], 'auto');
 
-    // WNE4: Narrow Backyard Fence Walk (East +X, width 0.42m)
-    this.addNarrowFenceWalk([-8.8, 379.7, -382.6], [5.4, 0.32, 0.42], 'Skyline Fence Walk WNE4');
+    // WNE4: Narrow Backyard Fence Walk (East +X, width 0.40m)
+    this.addNarrowFenceWalk([-8.8, 379.7, -382.6], [5.8, 0.32, 0.40], 'Skyline Fence Walk WNE4');
 
     // WNE5: House E3 Rooftop Deck (East +X, top = 382.0m, dy = +2.14m mantle)
-    this.addRooftopDeck([-3.2, 381.75, -382.6], [5.2, 0.5, 5.2], 'House E3 Rooftop WNE5', {
+    this.addRooftopDeck([-3.2, 381.75, -382.6], [4.8, 0.5, 4.8], 'House E3 Rooftop WNE5', {
       sidingMat: this.mats.sidingBlue,
       houseHeight: 5.0,
       litWindowFace: 'south',
-      chimneyCorner: [1.9, -1.9],
+      chimneyCorner: [1.8, -1.8],
     });
-    this.addLedgeVisualTrim([-5.82, 382.01, -384.9], [-5.82, 382.01, -380.3], 'auto');
+    this.addLedgeVisualTrim([-5.62, 382.01, -384.7], [-5.62, 382.01, -380.5], 'auto');
 
-    // WNE6 -> WNE7: Overhead Power-Line Traversal Pair heading East (+X)
+    // WNE6 -> WNE7: Overhead Power-Line Traversal Pair heading East (+X, clear of WNE8 underside)
     this.addOverheadBar(
-      [1.5, 384.8, -384.4],
-      [1.5, 384.8, -380.8],
+      [1.5, 385.2, -384.4],
+      [1.5, 385.2, -380.8],
       'auto',
       'Skyline Power-Line Bar WNE6',
       'powerline',
     );
     this.addOverheadBar(
-      [5.6, 386.3, -384.4],
-      [5.6, 386.3, -380.8],
+      [5.6, 387.0, -384.4],
+      [5.6, 387.0, -380.8],
       'precision',
       'High-Tension Precision Bar WNE7',
       'powerline',
     );
 
-    // WNE8: Final Apartment Rooftop Deck (top = 387.18m)
-    this.addPorchDeck([11.2, 386.9, -382.6], [5.8, 0.55, 5.6], 'Final Apartment Roof WNE8', 'concrete');
-    this.addLedgeVisualTrim([8.28, 387.19, -385.1], [8.28, 387.19, -380.1], 'auto');
-    // Apartment brick shaft descending underneath WNE8
-    const aptUnder = new THREE.Mesh(
-      new THREE.BoxGeometry(5.2, 10.0, 5.0),
-      this.mats.weatheredBrick,
+    // PHASE 8 FALL-RECOVERY ("CATCH YOURSELF"): Lower streetlight arm beneath WNE6-WNE7
+    this.addOverheadBar(
+      [3.5, 381.8, -384.4],
+      [3.5, 381.8, -380.8],
+      'auto',
+      'Lower Streetlight Recovery Bar REC-WNE',
+      'streetlight',
     );
-    aptUnder.position.set(11.2, 381.6, -382.6);
-    this.root.add(aptUnder);
-    this.addYardBench([13.2, 387.18, -381.0], -Math.PI * 0.5);
 
-    // WNE9: Manual Mantle Step 1 — Brick Parapet (North -Z, top = 389.4m, dy = +2.22m mantle)
-    this.addPorchDeck([11.2, 389.15, -388.4], [4.8, 0.5, 4.6], 'Brick Parapet Step WNE9', 'concrete');
-    this.addLedgeVisualTrim([9.0, 389.41, -386.08], [13.4, 389.41, -386.08], 'auto');
+    // WNE8: Final Apartment Rooftop Deck (top = 387.18m)
+    this.addPorchDeck([11.2, 386.9, -382.6], [5.4, 0.55, 5.2], 'Final Apartment Roof WNE8', 'concrete');
+    this.addLedgeVisualTrim([8.48, 387.19, -384.9], [8.48, 387.19, -380.3], 'auto');
+    // Apartment brick shaft descending underneath WNE8 (solid non-climbable collider!)
+    this.addBlock([11.2, 381.6, -382.6], [5.0, 10.0, 4.8], 'concrete', {
+      climbable: false,
+      label: 'Apartment Brick Shaft',
+      matOverride: this.mats.weatheredBrick,
+    });
+    this.addYardBench([13.0, 387.18, -381.0], -Math.PI * 0.5);
 
-    // WNE10: Manual Mantle Step 2 — Final House Porch (West -X, top = 391.6m, dy = +2.2m mantle)
-    this.addPorchDeck([5.8, 391.35, -388.4], [4.8, 0.5, 4.8], 'Final House Porch WNE10', 'wood');
-    this.addLedgeVisualTrim([8.22, 391.61, -390.5], [8.22, 391.61, -386.3], 'auto');
+    // WNE9: Compact Brick Parapet Step (North -Z, 3.8x3.8m, top = 389.4m, dy = +2.22m mantle)
+    this.addPorchDeck([11.2, 389.15, -388.4], [3.8, 0.5, 3.8], 'Brick Parapet Step WNE9', 'concrete');
+    this.addLedgeVisualTrim([9.4, 389.41, -386.48], [13.0, 389.41, -386.48], 'auto');
 
-    // WNE11: Final House Shingle Roof (West -X, top = 393.8m, dy = +2.2m mantle)
-    this.addRooftopDeck([0.4, 393.55, -388.4], [5.2, 0.5, 5.0], 'Final House Roof WNE11', {
+    // PHASE 8.2 ARCHITECTURAL VARIETY (breaks repetitive 3-box mantle chain WNE9->WNE11!):
+    // Unusual elevation change: narrow sideways porch awning beam WNE10 -> sprint-jump up to WNE11 roof!
+    this.addNarrowFenceWalk([6.2, 391.35, -388.8], [5.2, 0.34, 0.50], 'Cantilevered Awning Beam WNE10');
+
+    // WNE11: Final House Shingle Roof (West -X, top = 393.8m, dy = +2.28m mantle from narrow awning!)
+    this.addRooftopDeck([0.4, 393.55, -388.4], [4.6, 0.5, 4.6], 'Final House Roof WNE11', {
       sidingMat: this.mats.sidingCream,
       houseHeight: 5.2,
       litWindowFace: 'south',
-      chimneyCorner: [-1.9, 1.8],
+      chimneyCorner: [-1.7, 1.7],
     });
-    this.addLedgeVisualTrim([3.02, 393.81, -390.6], [3.02, 393.81, -386.2], 'auto');
+    this.addLedgeVisualTrim([2.72, 393.81, -390.4], [2.72, 393.81, -386.4], 'auto');
 
-    // WNE12 -> WNE13: Final Precision Streetlight & Power-Line Gauntlet heading North (-Z)
+    // WNE12 -> WNE13: Final Precision Streetlight & Power-Line Gauntlet heading North (-Z, clear of WNE14 underside)
     this.addOverheadBar(
-      [-1.4, 396.6, -393.0],
-      [2.2, 396.6, -393.0],
+      [-1.4, 397.0, -393.0],
+      [2.2, 397.0, -393.0],
       'precision',
       'Final Precision Power Bar WNE12',
       'powerline',
     );
     this.addOverheadBar(
-      [-1.4, 398.1, -397.1],
-      [2.2, 398.1, -397.1],
+      [-1.4, 398.8, -397.1],
+      [2.2, 398.8, -397.1],
       'auto',
       'Final Streetlight Bar WNE13',
       'streetlight',
     );
+
+    // PHASE 8.2 FALL-RECOVERY: Lower suspended residential porch beneath WNE12-WNE13
+    this.addPorchDeck([0.4, 393.5, -395.2], [2.6, 0.36, 2.2], 'Lower Skyline Recovery Balcony REC-WNE2', 'wood');
+    this.addLedgeVisualTrim([-0.9, 393.69, -394.08], [1.7, 393.69, -394.08], 'precision');
 
     // WNE14: Pre-Overlook Sidewalk Step (top = 398.98m)
     this.addRoadSlab([0.4, 398.7, -402.6], [5.6, 0.55, 5.2], 'Pre-Overlook Sidewalk WNE14', {
@@ -1697,7 +1802,7 @@ export class TheWrongNeighborhoodBuilder {
     this.addStreetlightProp([5.0, 402.5, -418.8], Math.PI - 0.35);
     this.addYardBench([-2.6, 402.5, -418.4], Math.PI);
     this.addMailboxProp([4.6, 402.5, -414.2], -Math.PI * 0.5, 0.08);
-    this.addSuspendedTree([9.2, 403.0, -417.0], 1.15);
+    this.addSuspendedTree([11.8, 401.4, -417.0], 1.15);
 
     // Warm Amber Residential Overlook Beacon at [0.4, 402.5, -419.1]
     const pedestal = new THREE.Mesh(
